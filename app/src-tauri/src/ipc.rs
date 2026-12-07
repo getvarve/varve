@@ -367,6 +367,20 @@ async fn rotate_mcp_token(
     mcp.rotate_token().await
 }
 
+/// Projects whose query policy the user approved.
+#[tauri::command]
+async fn mcp_project_grants(svc: Svc<'_>) -> R<Vec<crate::mcp::policy::Grant>> {
+    let svc = Arc::clone(&svc);
+    run_blocking(move || Ok(crate::mcp::policy::list_grants(&svc.store)?)).await
+}
+
+/// Withdraws a project's approval: its next query asks again.
+#[tauri::command]
+async fn mcp_revoke_project_grant(svc: Svc<'_>, project: String) -> R<bool> {
+    let svc = Arc::clone(&svc);
+    run_blocking(move || Ok(crate::mcp::policy::revoke_grant(&svc.store, &project)?)).await
+}
+
 #[tauri::command]
 async fn secret_settings(svc: Svc<'_>) -> R<SecretSettings> {
     let svc = Arc::clone(&svc);
@@ -1291,6 +1305,8 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         mcp_status,
         set_mcp_settings,
         rotate_mcp_token,
+        mcp_project_grants,
+        mcp_revoke_project_grant,
         forget_cached_secrets,
         export_activity,
         redis_scan,

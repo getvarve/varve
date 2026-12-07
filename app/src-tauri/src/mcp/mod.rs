@@ -18,7 +18,10 @@
 //! the app to run. Secrets never pass through MCP: no tool reads or saves a
 //! password or passphrase.
 
+pub mod ask;
 pub mod bridge;
+pub mod policy;
+pub mod query;
 pub mod server;
 pub mod tools;
 

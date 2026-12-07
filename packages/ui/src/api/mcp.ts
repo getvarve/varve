@@ -1,4 +1,5 @@
 import { call } from './invoke';
+import type { Environment } from './records';
 
 /** `RECORDS_CHANGED_EVENT` in app/src-tauri/src/mcp: an MCP tool changed folders, connections or saved queries. */
 export const RECORDS_CHANGED = 'varve://records-changed';
@@ -11,6 +12,8 @@ export interface McpSettings {
   enabled: boolean;
   /** TCP port, 1024 to 65535. */
   port: number;
+  /** Let MCP clients run queries under a project policy the user approved. Off by default; only the window sets it. */
+  queries: boolean;
 }
 
 /** `McpStatus` in app/src-tauri/src/mcp. */
@@ -24,6 +27,43 @@ export interface McpStatus {
   tokenFile: string;
   /** The command that starts the stdio bridge (this executable and `mcp`); empty when unknown. */
   bridgeCommand: string[];
+}
+
+/** `Access` in app/src-tauri/src/mcp/policy.rs. */
+export type McpAccess = 'deny' | 'confirm' | 'allow';
+
+/** `Rule` in app/src-tauri/src/mcp/policy.rs. */
+export interface McpRule {
+  connectionId: string;
+  connectionName: string;
+  environment: Environment;
+  /** Databases the client may use; null for any. */
+  databases: string[] | null;
+  read: McpAccess;
+  write: McpAccess;
+}
+
+/** `ProjectPolicy` in app/src-tauri/src/mcp/policy.rs. */
+export interface McpProjectPolicy {
+  project: string;
+  hash: string;
+  description: string | null;
+  rules: McpRule[];
+}
+
+/** `Grant` in app/src-tauri/src/mcp/policy.rs. */
+export interface McpGrant extends McpProjectPolicy {
+  approvedAt: number;
+}
+
+/** Projects whose query policy the user approved. */
+export function fetchMcpGrants(): Promise<McpGrant[]> {
+  return call<McpGrant[]>('mcp_project_grants');
+}
+
+/** Withdraws a project's approval; its next query asks again. */
+export function revokeMcpGrant(project: string): Promise<boolean> {
+  return call<boolean>('mcp_revoke_project_grant', { project });
 }
 
 export function fetchMcpStatus(): Promise<McpStatus> {

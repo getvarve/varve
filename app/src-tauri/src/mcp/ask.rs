@@ -1,0 +1,237 @@
+//! Questions the query tools put to the user in the MCP client's chat
+//! (MCP elicitation, form mode): approving a project policy, and confirming
+//! a statement.
+//!
+//! The client shows the form to the person and sends back what they
+//! filled in; the model cannot answer it, and no tool argument can confirm.
+//! A client without form elicitation gets a refusal: approvals and
+//! confirmed statements need someone to ask.
+
+use std::time::Duration;
+
+use rmcp::RoleServer;
+use rmcp::model::{ElicitRequestParams, ElicitationAction, ElicitationSchema};
+use rmcp::service::{ElicitationMode, Peer};
+use serde::{Deserialize, Serialize};
+use varve_records::Environment;
+
+use super::policy::{Access, ProjectPolicy};
+use crate::commands::CmdError;
+
+/// The protocol versions Varve's servers (the app's and the bridge's)
+/// offer: those with a session, up to 2025-11-25. From 2026-07-28 on a
+/// server may not ask the client anything during a call (it would have to
+/// end the call with `input_required` and be called again), so a client
+/// that probes with `server/discover` and sees no newer version starts a
+/// session instead, in which these questions work.
+#[must_use]
+pub fn session_protocols() -> std::borrow::Cow<'static, [rmcp::model::ProtocolVersion]> {
+    std::borrow::Cow::Borrowed(rmcp::model::ProtocolVersion::known_up_to(
+        &rmcp::model::ProtocolVersion::LATEST_WITH_INITIALIZE,
+    ))
+}
+
+/// How long a tool waits for the answer before it counts as a no.
+pub const ANSWER_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+
+/// What the user is asked.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Prompt {
+    /// Approve a project's policy.
+    #[serde(rename_all = "camelCase")]
+    Project {
+        /// The policy as the file says now.
+        policy: ProjectPolicy,
+    },
+    /// Run a statement.
+    #[serde(rename_all = "camelCase")]
+    Statement {
+        /// Project folder.
+        project: String,
+        /// Connection name.
+        connection_name: String,
+        /// Environment of the connection.
+        environment: Environment,
+        /// Database it runs in, when known.
+        database: Option<String>,
+        /// The SQL, exactly as it will run.
+        sql: String,
+        /// Why it needs a confirmation.
+        reason: String,
+        /// Destructive statements the classifier found.
+        destructive: Vec<String>,
+    },
+}
+
+impl Prompt {
+    /// The text shown above the form.
+    #[must_use]
+    pub fn message(&self) -> String {
+        match self {
+            Prompt::Project { policy } => {
+                let mut text = format!(
+                    "Varve: let this project query your databases?\n\nProject: {}\n",
+                    policy.project
+                );
+                if let Some(description) = &policy.description {
+                    text.push_str(&format!("{description}\n"));
+                }
+                text.push('\n');
+                for rule in &policy.rules {
+                    text.push_str(&format!(
+                        "- {} ({}): reads {}, writes {}{}\n",
+                        rule.connection_name,
+                        environment_label(rule.environment),
+                        access_label(rule.read),
+                        access_label(rule.write),
+                        rule.databases
+                            .as_ref()
+                            .map(|d| format!(", databases {}", d.join(", ")))
+                            .unwrap_or_default()
+                    ));
+                }
+                text.push_str(
+                    "\nFrom .varve/mcp.json. You are asked again when that file changes.",
+                );
+                text
+            }
+            Prompt::Statement {
+                project,
+                connection_name,
+                environment,
+                database,
+                sql,
+                reason,
+                destructive,
+            } => {
+                let mut text = format!(
+                    "Varve: run this on {connection_name} ({})?\n\n",
+                    environment_label(*environment).to_uppercase()
+                );
+                if let Some(database) = database {
+                    text.push_str(&format!("Database: {database}\n"));
+                }
+                text.push_str(&format!("Project: {project}\n{reason}\n"));
+                if !destructive.is_empty() {
+                    text.push_str(&format!("Destructive: {}\n", destructive.join(", ")));
+                }
+                text.push_str(&format!("\n{sql}\n"));
+                if *environment == Environment::Production {
+                    text.push_str("\nThis is production.");
+                }
+                text
+            }
+        }
+    }
+
+    /// The form has no fields: Accept or Decline is the whole answer.
+    fn schema() -> Result<ElicitationSchema, CmdError> {
+        ElicitationSchema::builder()
+            .build()
+            .map_err(|error| CmdError::Internal {
+                message: format!("Could not build the question: {error}"),
+            })
+    }
+}
+
+/// Asks the person behind `peer` and waits: `Ok(true)` only when they
+/// accept. Decline, cancel and no answer in time are a no.
+///
+/// # Errors
+/// The client cannot show forms (no form elicitation), or the question
+/// failed to reach it.
+pub async fn ask_user(peer: &Peer<RoleServer>, prompt: &Prompt) -> Result<bool, CmdError> {
+    if !peer
+        .supported_elicitation_modes()
+        .contains(&ElicitationMode::Form)
+    {
+        return Err(CmdError::Invalid {
+            message: "This MCP client cannot ask you a question in its chat (MCP elicitation, form mode), so Varve cannot get your approval or confirmation. Use a client that supports it, such as Claude Code; reads that need no confirmation still work once the project is approved."
+                .into(),
+        });
+    }
+    let answer = peer
+        .create_elicitation_with_timeout(
+            ElicitRequestParams::FormElicitationParams {
+                meta: None,
+                message: prompt.message(),
+                requested_schema: Prompt::schema()?,
+            },
+            Some(ANSWER_TIMEOUT),
+        )
+        .await
+        .map_err(|error| CmdError::Invalid {
+            message: format!("Could not ask you in the chat: {error}"),
+        })?;
+    Ok(answer.action == ElicitationAction::Accept)
+}
+
+fn environment_label(environment: Environment) -> &'static str {
+    match environment {
+        Environment::Development => "development",
+        Environment::Test => "test",
+        Environment::Staging => "staging",
+        Environment::Production => "production",
+    }
+}
+
+fn access_label(access: Access) -> &'static str {
+    match access {
+        Access::Allow => "allowed",
+        Access::Confirm => "ask first",
+        Access::Deny => "refused",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn statement(environment: Environment) -> Prompt {
+        Prompt::Statement {
+            project: "/code/shop".into(),
+            connection_name: "Shop".into(),
+            environment,
+            database: Some("shop".into()),
+            sql: "DELETE FROM carts".into(),
+            reason: "The project policy asks you to confirm writes.".into(),
+            destructive: vec!["DeleteAll".into()],
+        }
+    }
+
+    #[test]
+    fn the_form_is_only_accept_or_decline() -> Result<(), CmdError> {
+        let schema = serde_json::to_value(Prompt::schema()?).unwrap_or_default();
+        assert!(
+            schema["properties"]
+                .as_object()
+                .is_some_and(serde_json::Map::is_empty)
+        );
+        assert!(
+            statement(Environment::Production)
+                .message()
+                .ends_with("This is production.")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn only_session_protocols_are_offered() {
+        let versions = session_protocols();
+        assert!(versions.contains(&rmcp::model::ProtocolVersion::V_2025_11_25));
+        assert!(
+            versions
+                .iter()
+                .all(rmcp::model::ProtocolVersion::has_initialize)
+        );
+    }
+
+    #[test]
+    fn the_message_shows_the_exact_sql_and_what_is_destructive() {
+        let text = statement(Environment::Development).message();
+        assert!(text.contains("DELETE FROM carts"));
+        assert!(text.contains("Destructive: DeleteAll"));
+        assert!(text.contains("Database: shop"));
+    }
+}

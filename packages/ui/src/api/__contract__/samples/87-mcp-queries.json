@@ -1,0 +1,28 @@
+[
+ {
+  "id": "mcp_project_grants()",
+  "rust": "Vec<Grant>",
+  "ts": "mcp.McpGrant[]",
+  "dir": "result",
+  "value": [
+   {
+    "project": "/Users/me/code/shop",
+    "hash": "9f2c",
+    "description": "Shop backend",
+    "rules": [
+     {
+      "connectionId": "01a2523e-75e4-7553-be6e-cdf25a944ca6",
+      "connectionName": "Shop prod",
+      "environment": "production",
+      "databases": [
+       "shop"
+      ],
+      "read": "allow",
+      "write": "confirm"
+     }
+    ],
+    "approvedAt": 1796676154852
+   }
+  ]
+ }
+]

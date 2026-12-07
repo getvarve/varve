@@ -70,6 +70,8 @@ fn internal() -> CmdError {
 struct Fixture {
     services: Arc<Services>,
     host: Arc<FakeHost>,
+    /// The person answering questions in the chat of project clients.
+    user: Arc<ChatUser>,
     dir: PathBuf,
 }
 
@@ -89,6 +91,7 @@ fn fixture(name: &str) -> Result<Fixture, Box<dyn std::error::Error>> {
     Ok(Fixture {
         services,
         host: Arc::new(FakeHost::default()),
+        user: Arc::new(ChatUser::default()),
         dir,
     })
 }
@@ -119,8 +122,8 @@ async fn client(url: &str, token: &str) -> Result<Client, Box<dyn std::error::Er
 }
 
 /// Calls a tool and returns its result.
-async fn call(
-    client: &Client,
+async fn call<H: rmcp::ClientHandler>(
+    client: &RunningService<RoleClient, H>,
     name: &'static str,
     arguments: Value,
 ) -> Result<CallToolResult, Box<dyn std::error::Error>> {
@@ -134,8 +137,8 @@ async fn call(
 }
 
 /// Calls a tool that must succeed and returns its JSON.
-async fn ok(
-    client: &Client,
+async fn ok<H: rmcp::ClientHandler>(
+    client: &RunningService<RoleClient, H>,
     name: &'static str,
     arguments: Value,
 ) -> Result<Value, Box<dyn std::error::Error>> {
@@ -154,8 +157,8 @@ async fn ok(
 }
 
 /// Calls a tool that must fail and returns its error text.
-async fn fails(
-    client: &Client,
+async fn fails<H: rmcp::ClientHandler>(
+    client: &RunningService<RoleClient, H>,
     name: &'static str,
     arguments: Value,
 ) -> Result<String, Box<dyn std::error::Error>> {
@@ -200,12 +203,14 @@ async fn lists_every_tool_with_hints() -> TestResult {
             "forget_cached_secrets",
             "get_connection",
             "get_folder",
+            "get_project_access",
             "get_saved_query",
             "get_settings",
             "get_workspace",
             "move_connection",
             "move_folder",
             "reorder",
+            "run_query",
             "update_connection",
             "update_folder",
             "update_saved_query",
@@ -889,7 +894,7 @@ async fn the_stdio_bridge_forwards_to_the_running_app() -> TestResult {
     });
     let client: Client = ().serve(client_side).await?;
 
-    assert_eq!(client.peer().list_all_tools().await?.len(), 20);
+    assert_eq!(client.peer().list_all_tools().await?.len(), 22);
     let folder = ok(&client, "create_folder", json!({ "name": "Via stdio" })).await?;
     assert_eq!(folder["name"], "Via stdio");
     assert_eq!(
@@ -943,6 +948,7 @@ async fn the_controller_starts_moves_rotates_and_stops() -> TestResult {
         .set_settings(McpSettings {
             enabled: true,
             port,
+            queries: false,
         })
         .await?;
     assert_eq!(on.error, None);
@@ -1005,6 +1011,7 @@ async fn the_controller_starts_moves_rotates_and_stops() -> TestResult {
         .set_settings(McpSettings {
             enabled: true,
             port: taken_port,
+            queries: false,
         })
         .await?;
     assert_eq!(busy.url, None);
@@ -1022,6 +1029,7 @@ async fn the_controller_starts_moves_rotates_and_stops() -> TestResult {
         .set_settings(McpSettings {
             enabled: false,
             port,
+            queries: false,
         })
         .await?;
     assert_eq!(stopped.url, None);
@@ -1033,6 +1041,7 @@ async fn the_controller_starts_moves_rotates_and_stops() -> TestResult {
         .set_settings(McpSettings {
             enabled: true,
             port: 80,
+            queries: false,
         })
         .await;
     assert!(matches!(low, Err(CmdError::Invalid { .. })));
@@ -1223,6 +1232,7 @@ async fn a_call_right_after_a_new_token_still_runs_once() -> TestResult {
         .set_settings(McpSettings {
             enabled: true,
             port: free_port()?,
+            queries: false,
         })
         .await?;
     assert!(on.url.is_some(), "{on:?}");
@@ -1268,6 +1278,7 @@ async fn a_second_varve_leaves_the_first_ones_server_alone() -> TestResult {
     let settings = McpSettings {
         enabled: true,
         port,
+        queries: false,
     };
     let serving = first.set_settings(settings).await?;
     let url = serving.url.clone().ok_or("the first did not start")?;
@@ -1300,5 +1311,578 @@ async fn a_second_varve_leaves_the_first_ones_server_alone() -> TestResult {
         "its own file goes at exit"
     );
     first.stop().await;
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Queries under a project policy (`mcp::policy`, `mcp::query`).
+//
+// The tests marked ignored need PostgreSQL 18 from `dev/docker-compose.yml`
+// (profile latest) on `VARVE_SERVICES_PG18_PORT` (54318):
+// `cargo test -p varve-app --test mcp -- --include-ignored`.
+// ---------------------------------------------------------------------------
+
+fn pg18_port() -> u16 {
+    std::env::var("VARVE_SERVICES_PG18_PORT")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(54318)
+}
+
+/// The person behind a chat client: answers the questions the server sends
+/// (MCP elicitation) with the answers a test lined up, then no.
+#[derive(Default)]
+struct ChatUser {
+    answers: Mutex<Vec<bool>>,
+    asked: Mutex<Vec<String>>,
+    /// How long the user takes to answer.
+    thinks: Mutex<std::time::Duration>,
+}
+
+/// A chat client whose user is a [`ChatUser`].
+#[derive(Clone)]
+struct ChatClient(Arc<ChatUser>);
+
+impl rmcp::ClientHandler for ChatClient {
+    fn get_info(&self) -> rmcp::model::ClientConfig {
+        let mut config = rmcp::model::ClientConfig::default();
+        config.capabilities.elicitation = Some(
+            rmcp::model::ElicitationCapability::new()
+                .with_form(rmcp::model::FormElicitationCapability::default()),
+        );
+        config
+    }
+
+    async fn create_elicitation(
+        &self,
+        request: rmcp::model::ElicitRequestParams,
+        _context: rmcp::service::RequestContext<RoleClient>,
+    ) -> Result<rmcp::model::ElicitResult, rmcp::ErrorData> {
+        let rmcp::model::ElicitRequestParams::FormElicitationParams { message, .. } = request
+        else {
+            return Ok(rmcp::model::ElicitResult::new(
+                rmcp::model::ElicitationAction::Decline,
+            ));
+        };
+        if let Ok(mut asked) = self.0.asked.lock() {
+            asked.push(message.clone());
+        }
+        let thinks = self.0.thinks.lock().map(|t| *t).unwrap_or_default();
+        tokio::time::sleep(thinks).await;
+        let yes = self
+            .0
+            .answers
+            .lock()
+            .ok()
+            .and_then(|mut answers| (!answers.is_empty()).then(|| answers.remove(0)))
+            .unwrap_or(false);
+        if !yes {
+            return Ok(rmcp::model::ElicitResult::new(
+                rmcp::model::ElicitationAction::Decline,
+            ));
+        }
+        Ok(rmcp::model::ElicitResult::new(
+            rmcp::model::ElicitationAction::Accept,
+        ))
+    }
+}
+
+impl Fixture {
+    /// A chat client that says it works in `project`; its user answers.
+    async fn project_client(
+        &self,
+        url: &str,
+        token: &str,
+        project: &std::path::Path,
+    ) -> Result<RunningService<RoleClient, ChatClient>, Box<dyn std::error::Error>> {
+        let mut headers = std::collections::HashMap::new();
+        headers.insert(
+            reqwest::header::HeaderName::from_static(mcp::policy::PROJECT_HEADER),
+            reqwest::header::HeaderValue::from_str(&project.to_string_lossy())?,
+        );
+        let transport = StreamableHttpClientTransport::with_client(
+            mcp::http_client()?,
+            StreamableHttpClientTransportConfig::with_uri(url.to_string())
+                .auth_header(token.to_string())
+                .custom_headers(headers),
+        );
+        Ok(ChatClient(Arc::clone(&self.user)).serve(transport).await?)
+    }
+
+    /// Turns queries on, as the user does in Settings.
+    fn allow_queries(&self) -> Result<(), Box<dyn std::error::Error>> {
+        let mut settings = varve_app::settings::load_mcp(&self.services.store)?;
+        settings.queries = true;
+        varve_app::settings::save_mcp(&self.services.store, &settings)?;
+        Ok(())
+    }
+
+    /// A project folder with `policy` as its `.varve/mcp.json`.
+    fn project(&self, name: &str, policy: &Value) -> Result<PathBuf, Box<dyn std::error::Error>> {
+        let dir = self.dir.join(name);
+        write_policy(&dir, policy)?;
+        Ok(dir.canonicalize()?)
+    }
+
+    /// The user's next answers in the chat.
+    fn answer(&self, answers: &[bool]) -> Result<(), Box<dyn std::error::Error>> {
+        *self.user.answers.lock().map_err(|_| "poisoned")? = answers.to_vec();
+        Ok(())
+    }
+
+    /// The questions the chat showed, oldest first.
+    fn asked(&self) -> Result<Vec<String>, Box<dyn std::error::Error>> {
+        Ok(self.user.asked.lock().map_err(|_| "poisoned")?.clone())
+    }
+
+    /// A PostgreSQL 18 connection with its password saved.
+    fn pg_connection(
+        &self,
+        name: &str,
+        environment: &str,
+    ) -> Result<String, Box<dyn std::error::Error>> {
+        let input: varve_records::ConnectionInput = serde_json::from_value(json!({
+            "name": name,
+            "engine": "postgres",
+            "host": "127.0.0.1",
+            "port": pg18_port(),
+            "database": "varve",
+            "username": "varve",
+            "environment": environment,
+        }))?;
+        let profile = self.services.create_connection(&input)?;
+        self.services.save_secret(
+            &profile.id,
+            SecretKindName::DbPassword,
+            serde_json::from_value(json!("varve_dev"))?,
+        )?;
+        Ok(profile.id)
+    }
+
+    /// Runs `sql` as the user would in an editor tab.
+    async fn admin_sql(&self, id: &str, sql: &str) -> Result<(), Box<dyn std::error::Error>> {
+        let info = self.services.open_session(id, None, None, None).await?;
+        self.services.execute(&info.id, sql, true, None).await?;
+        self.services.close_session(&info.id).await?;
+        Ok(())
+    }
+}
+
+fn write_policy(dir: &std::path::Path, policy: &Value) -> Result<(), Box<dyn std::error::Error>> {
+    std::fs::create_dir_all(dir.join(".varve"))?;
+    std::fs::write(
+        dir.join(".varve/mcp.json"),
+        serde_json::to_vec_pretty(policy)?,
+    )?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn queries_need_the_setting_and_a_project() -> TestResult {
+    let f = fixture("q-setting")?;
+    let (running, token) = f.serve().await?;
+    let plain = client(&running.url(), &token).await?;
+    let args = json!({ "connection": "x", "sql": "SELECT 1" });
+
+    let off = fails(&plain, "run_query", args.clone()).await?;
+    assert!(off.contains("Queries through MCP are off"), "{off}");
+
+    f.allow_queries()?;
+    let no_project = fails(&plain, "run_query", args).await?;
+    assert!(no_project.contains("No project"), "{no_project}");
+    assert!(f.asked()?.is_empty(), "nothing was asked");
+
+    // The MCP settings tool cannot turn queries on.
+    let refused = call(
+        &plain,
+        "update_settings",
+        json!({ "mcp": { "queries": true } }),
+    )
+    .await?;
+    assert_eq!(refused.is_error, Some(true));
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_policy_counts_only_once_the_user_approved_it() -> TestResult {
+    let f = fixture("q-approve")?;
+    f.allow_queries()?;
+    let id = f.pg_connection("Shop", "development")?;
+    let project = f.project(
+        "shop",
+        &json!({ "connections": [{ "connection": "Shop", "write": "confirm" }] }),
+    )?;
+    let (running, token) = f.serve().await?;
+    let c = f.project_client(&running.url(), &token, &project).await?;
+
+    // Declined in the window.
+    f.answer(&[false])?;
+    let declined = fails(&c, "get_project_access", json!({})).await?;
+    assert!(declined.contains("did not approve"), "{declined}");
+    assert!(mcp::policy::list_grants(&f.services.store)?.is_empty());
+
+    // Approved: bound to the connection id.
+    f.answer(&[true])?;
+    let access = ok(&c, "get_project_access", json!({})).await?;
+    assert_eq!(access["rules"][0]["connectionId"], id.as_str());
+    assert_eq!(access["rules"][0]["read"], "allow");
+    assert_eq!(access["rules"][0]["write"], "confirm");
+    assert_eq!(f.asked()?.len(), 2);
+
+    // Approved once: not asked again.
+    ok(&c, "get_project_access", json!({})).await?;
+    assert_eq!(f.asked()?.len(), 2);
+
+    // An edited file (the client can write it) asks again.
+    write_policy(
+        &project,
+        &json!({ "connections": [{ "connection": "Shop", "write": "allow" }] }),
+    )?;
+    f.answer(&[false])?;
+    fails(&c, "get_project_access", json!({})).await?;
+    assert_eq!(f.asked()?.len(), 3);
+
+    // Revoked in Settings: asked again.
+    f.answer(&[true])?;
+    ok(&c, "get_project_access", json!({})).await?;
+    assert!(mcp::policy::revoke_grant(
+        &f.services.store,
+        &project.to_string_lossy()
+    )?);
+    f.answer(&[false])?;
+    fails(&c, "get_project_access", json!({})).await?;
+    assert_eq!(f.asked()?.len(), 5);
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_renamed_connection_does_not_inherit_a_grant() -> TestResult {
+    let f = fixture("q-rename")?;
+    f.allow_queries()?;
+    let first = f.pg_connection("Shop", "development")?;
+    let project = f.project(
+        "shop",
+        &json!({ "connections": [{ "connection": "Shop" }] }),
+    )?;
+    let (running, token) = f.serve().await?;
+    let c = f.project_client(&running.url(), &token, &project).await?;
+    f.answer(&[true])?;
+    ok(&c, "get_project_access", json!({})).await?;
+
+    // The client renames the approved connection and gives its name to
+    // another one.
+    ok(
+        &c,
+        "update_connection",
+        json!({ "id": first, "changes": { "name": "Shop old" } }),
+    )
+    .await?;
+    let other = f.pg_connection("Shop", "production")?;
+    f.answer(&[false])?;
+    fails(&c, "get_project_access", json!({})).await?;
+    let asked = f.asked()?;
+    let last = asked.last().ok_or("the user was not asked")?;
+    assert!(last.contains("Shop (production)"), "{last}");
+    let now = mcp::policy::read_policy(&f.services, &project)?;
+    assert_eq!(now.rules[0].connection_id, other);
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_policy_cannot_loosen_the_profile() -> TestResult {
+    let f = fixture("q-loosen")?;
+    f.allow_queries()?;
+    f.pg_connection("Prod", "production")?;
+    let project = f.project(
+        "p",
+        &json!({ "connections": [{ "connection": "Prod", "write": "allow" }] }),
+    )?;
+    let (running, token) = f.serve().await?;
+    let c = f.project_client(&running.url(), &token, &project).await?;
+    f.answer(&[true])?;
+    let access = ok(&c, "get_project_access", json!({})).await?;
+    assert_eq!(access["rules"][0]["write"], "confirm");
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the dev database matrix (profile latest)"]
+async fn reads_run_read_only_and_writes_are_refused() -> TestResult {
+    let f = fixture("q-read")?;
+    f.allow_queries()?;
+    let id = f.pg_connection("Shop", "development")?;
+    f.admin_sql(
+        &id,
+        "DROP TABLE IF EXISTS mcp_read; CREATE TABLE mcp_read (n int); INSERT INTO mcp_read VALUES (1), (2);
+         DROP SEQUENCE IF EXISTS mcp_seq; CREATE SEQUENCE mcp_seq;",
+    )
+    .await?;
+    let project = f.project(
+        "shop",
+        &json!({ "connections": [{ "connection": "Shop", "read": "allow", "write": "deny" }] }),
+    )?;
+    let (running, token) = f.serve().await?;
+    let c = f.project_client(&running.url(), &token, &project).await?;
+    f.answer(&[true])?;
+
+    let read = ok(
+        &c,
+        "run_query",
+        json!({ "connection": "Shop", "sql": "SELECT n FROM mcp_read ORDER BY n" }),
+    )
+    .await?;
+    assert_eq!(read["mode"], "read-only");
+    assert_eq!(read["results"][0]["rows"], json!([["1"], ["2"]]));
+
+    for sql in [
+        "DELETE FROM mcp_read",
+        "SET default_transaction_read_only = off; DELETE FROM mcp_read",
+        "WITH d AS (DELETE FROM mcp_read RETURNING *) SELECT * FROM d",
+        "SELECT set_config('default_transaction_read_only', 'off', false)",
+        // Looks like a read; the read-only session refuses it.
+        "SELECT nextval('mcp_seq')",
+    ] {
+        let refused = fails(&c, "run_query", json!({ "connection": "Shop", "sql": sql })).await?;
+        assert!(!refused.is_empty(), "{sql}");
+    }
+    let still = ok(
+        &c,
+        "run_query",
+        json!({ "connection": "Shop", "sql": "SELECT count(*) AS n FROM mcp_read" }),
+    )
+    .await?;
+    assert_eq!(still["results"][0]["rows"], json!([["2"]]));
+    // Only the policy was asked about.
+    assert_eq!(f.asked()?.len(), 1);
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the dev database matrix (profile latest)"]
+async fn writes_wait_for_the_window() -> TestResult {
+    let f = fixture("q-write")?;
+    f.allow_queries()?;
+    let id = f.pg_connection("Prod", "production")?;
+    f.admin_sql(
+        &id,
+        "DROP TABLE IF EXISTS mcp_write; CREATE TABLE mcp_write (n int);",
+    )
+    .await?;
+    let project = f.project(
+        "p",
+        &json!({ "connections": [{ "connection": "Prod", "write": "allow" }] }),
+    )?;
+    let (running, token) = f.serve().await?;
+    let c = f.project_client(&running.url(), &token, &project).await?;
+    let insert = json!({ "connection": "Prod", "sql": "INSERT INTO mcp_write VALUES (7)" });
+    let count = json!({ "connection": "Prod", "sql": "SELECT count(*) FROM mcp_write" });
+
+    // Policy approved, statement declined: nothing ran.
+    f.answer(&[true, false])?;
+    let declined = fails(&c, "run_query", insert.clone()).await?;
+    assert!(declined.contains("did not confirm"), "{declined}");
+    assert_eq!(
+        ok(&c, "run_query", count.clone()).await?["results"][0]["rows"],
+        json!([["0"]])
+    );
+
+    // Confirmed: it ran, and the window saw the exact SQL.
+    f.answer(&[true])?;
+    let done = ok(&c, "run_query", insert).await?;
+    assert_eq!(done["mode"], "read-write");
+    assert_eq!(
+        ok(&c, "run_query", count.clone()).await?["results"][0]["rows"],
+        json!([["1"]])
+    );
+    let asked = f.asked()?;
+    let last = asked
+        .last()
+        .ok_or("the statement was not confirmed in the chat")?;
+    assert!(last.contains("INSERT INTO mcp_write VALUES (7)"), "{last}");
+    assert!(last.contains("(PRODUCTION)"), "{last}");
+    assert!(last.contains("This is production."), "{last}");
+
+    // A transaction left open is rolled back.
+    f.answer(&[true])?;
+    let open = ok(
+        &c,
+        "run_query",
+        json!({ "connection": "Prod", "sql": "BEGIN; INSERT INTO mcp_write VALUES (8)" }),
+    )
+    .await?;
+    assert!(
+        open["note"].as_str().unwrap_or("").contains("rolled back"),
+        "{open}"
+    );
+    assert_eq!(
+        ok(&c, "run_query", count).await?["results"][0]["rows"],
+        json!([["1"]])
+    );
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the dev database matrix (profile latest)"]
+async fn a_failed_or_slow_call_leaves_nothing_open() -> TestResult {
+    let f = fixture("q-cleanup")?;
+    f.allow_queries()?;
+    let id = f.pg_connection("Dev", "development")?;
+    f.admin_sql(
+        &id,
+        "DROP TABLE IF EXISTS mcp_clean; CREATE TABLE mcp_clean (n int);",
+    )
+    .await?;
+    let project = f.project(
+        "dev",
+        &json!({ "connections": [{ "connection": "Dev", "read": "allow", "write": "allow" }] }),
+    )?;
+    let (running, token) = f.serve().await?;
+    let c = f.project_client(&running.url(), &token, &project).await?;
+    f.answer(&[true])?;
+    let count = json!({ "connection": "Dev", "sql": "SELECT count(*) FROM mcp_clean" });
+
+    // An error inside BEGIN: the aborted transaction is rolled back, and the
+    // next call on the same session works.
+    fails(
+        &c,
+        "run_query",
+        json!({ "connection": "Dev", "sql": "BEGIN; INSERT INTO mcp_clean VALUES (1); SELECT 1/0" }),
+    )
+    .await?;
+    ok(
+        &c,
+        "run_query",
+        json!({ "connection": "Dev", "sql": "INSERT INTO mcp_clean VALUES (2)" }),
+    )
+    .await?;
+    assert_eq!(
+        ok(&c, "run_query", count.clone()).await?["results"][0]["rows"],
+        json!([["1"]])
+    );
+
+    // A timeout cancels the statement and closes its session; the next
+    // call opens a new one.
+    let slow = fails(
+        &c,
+        "run_query",
+        json!({ "connection": "Dev", "sql": "SELECT pg_sleep(5)", "timeoutSeconds": 1 }),
+    )
+    .await?;
+    assert!(slow.contains("longer than 1 seconds"), "{slow}");
+    assert_eq!(
+        ok(&c, "run_query", count).await?["results"][0]["rows"],
+        json!([["1"]])
+    );
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the dev database matrix (profile latest)"]
+async fn the_window_sees_destructive_statements_and_session_changes_count_as_writes() -> TestResult
+{
+    let f = fixture("q-destructive")?;
+    f.allow_queries()?;
+    let id = f.pg_connection("Prod", "production")?;
+    f.admin_sql(
+        &id,
+        "DROP TABLE IF EXISTS mcp_drop; CREATE TABLE mcp_drop (n int);",
+    )
+    .await?;
+    let project = f.project(
+        "p",
+        &json!({ "connections": [{ "connection": "Prod", "write": "confirm" }] }),
+    )?;
+    let (running, token) = f.serve().await?;
+    let c = f.project_client(&running.url(), &token, &project).await?;
+
+    f.answer(&[true, false])?;
+    fails(
+        &c,
+        "run_query",
+        json!({ "connection": "Prod", "sql": "DROP TABLE mcp_drop" }),
+    )
+    .await?;
+    let asked = f.asked()?;
+    let last = asked.last().ok_or("the drop was not shown in the chat")?;
+    assert!(last.contains("Destructive: Drop"), "{last}");
+
+    // SET follows the write rule: it is confirmed, not run as a read.
+    f.answer(&[false])?;
+    fails(
+        &c,
+        "run_query",
+        json!({ "connection": "Prod", "sql": "SET search_path = other" }),
+    )
+    .await?;
+    assert!(
+        f.asked()?
+            .last()
+            .is_some_and(|m| m.starts_with("Varve: run this on")),
+        "SET was confirmed in the chat"
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_client_that_cannot_ask_gets_no_approval() -> TestResult {
+    let f = fixture("q-no-ask")?;
+    f.allow_queries()?;
+    f.pg_connection("Shop", "development")?;
+    let project = f.project(
+        "shop",
+        &json!({ "connections": [{ "connection": "Shop" }] }),
+    )?;
+    let (running, token) = f.serve().await?;
+    // A client without elicitation, naming the project.
+    let mut headers = std::collections::HashMap::new();
+    headers.insert(
+        reqwest::header::HeaderName::from_static(mcp::policy::PROJECT_HEADER),
+        reqwest::header::HeaderValue::from_str(&project.to_string_lossy())?,
+    );
+    let transport = StreamableHttpClientTransport::with_client(
+        mcp::http_client()?,
+        StreamableHttpClientTransportConfig::with_uri(running.url())
+            .auth_header(token)
+            .custom_headers(headers),
+    );
+    let mute: Client = ().serve(transport).await?;
+    let refused = fails(&mute, "get_project_access", json!({})).await?;
+    assert!(refused.contains("cannot ask you"), "{refused}");
+    assert!(mcp::policy::list_grants(&f.services.store)?.is_empty());
+    Ok(())
+}
+
+#[tokio::test]
+async fn calls_at_once_share_one_question() -> TestResult {
+    let f = fixture("q-once")?;
+    f.allow_queries()?;
+    f.pg_connection("Shop", "development")?;
+    let project = f.project(
+        "shop",
+        &json!({ "connections": [{ "connection": "Shop" }] }),
+    )?;
+    let (running, token) = f.serve().await?;
+    let c = f.project_client(&running.url(), &token, &project).await?;
+    *f.user.thinks.lock().map_err(|_| "poisoned")? = std::time::Duration::from_millis(300);
+
+    // Declined: the call that waited gets the same no, without a question.
+    f.answer(&[false])?;
+    let (a, b) = tokio::join!(
+        fails(&c, "get_project_access", json!({})),
+        fails(&c, "get_project_access", json!({}))
+    );
+    assert!(a?.contains("did not approve"));
+    assert!(b?.contains("did not approve"));
+    assert_eq!(f.asked()?.len(), 1);
+
+    // Approved: both calls go ahead on one answer.
+    f.answer(&[true])?;
+    let (a, b) = tokio::join!(
+        ok(&c, "get_project_access", json!({})),
+        ok(&c, "get_project_access", json!({}))
+    );
+    a?;
+    b?;
+    assert_eq!(f.asked()?.len(), 2);
     Ok(())
 }

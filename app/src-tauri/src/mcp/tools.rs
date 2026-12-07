@@ -24,6 +24,7 @@ use varve_records::{
 };
 
 use super::McpHost;
+use super::query::McpSessions;
 use crate::commands::{CmdError, Services, run_blocking};
 use crate::settings::{ActivitySettings, SecretSettings};
 
@@ -35,13 +36,19 @@ these tools: after a host, port, user or tunnel change the user may have to ente
 in Varve. Init SQL and the safety options (`options.readOnly`, `options.confirmDestructive`, \
 `environment`) can only be made stricter here: setting or changing init SQL, or loosening a \
 safety option, is refused and the user does it in Varve. Connections tagged production \
-deserve extra care: confirm with the user before changing or deleting one.";
+deserve extra care: confirm with the user before changing or deleting one. Queries: when the \
+user turned them on and the client works in a project with a .varve/mcp.json, \
+get_project_access lists the connections the project may query and run_query runs SQL on \
+them; reads run read-only, and writes follow the policy. Approvals and confirmations are \
+questions to the user in your chat (MCP elicitation): pass them on, never answer them \
+yourself.";
 
 /// The tool set; one per MCP session.
 #[derive(Clone)]
 pub struct VarveTools {
-    services: Arc<Services>,
-    host: Arc<dyn McpHost>,
+    pub(super) services: Arc<Services>,
+    pub(super) host: Arc<dyn McpHost>,
+    pub(super) sessions: Arc<McpSessions>,
     tool_router: ToolRouter<Self>,
 }
 
@@ -279,13 +286,25 @@ where
 
 #[tool_router]
 impl VarveTools {
-    /// A tool set over `services`.
+    /// A tool set over `services`, with its own query sessions.
     #[must_use]
     pub fn new(services: Arc<Services>, host: Arc<dyn McpHost>) -> Self {
+        Self::with_sessions(services, host, Arc::default())
+    }
+
+    /// A tool set over `services` that shares `sessions` with the server's
+    /// other clients.
+    #[must_use]
+    pub fn with_sessions(
+        services: Arc<Services>,
+        host: Arc<dyn McpHost>,
+        sessions: Arc<McpSessions>,
+    ) -> Self {
         Self {
             services,
             host,
-            tool_router: Self::tool_router(),
+            sessions,
+            tool_router: Self::tool_router() + Self::query_router(),
         }
     }
 
@@ -662,6 +681,12 @@ impl VarveTools {
 
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for VarveTools {
+    fn supported_protocol_versions(
+        &self,
+    ) -> std::borrow::Cow<'static, [rmcp::model::ProtocolVersion]> {
+        super::ask::session_protocols()
+    }
+
     fn get_info(&self) -> ServerConfig {
         let mut implementation = Implementation::new("varve", env!("CARGO_PKG_VERSION"));
         implementation.title = Some("Varve".into());
@@ -674,7 +699,7 @@ impl ServerHandler for VarveTools {
 
 /// The JSON of `value` as text, and as structured content when it is an
 /// object (MCP wants an object there).
-fn outcome<T: Serialize>(result: Result<T, CmdError>) -> CallToolResult {
+pub(super) fn outcome<T: Serialize>(result: Result<T, CmdError>) -> CallToolResult {
     let value = match result.map(|value| serde_json::to_value(value)) {
         Ok(Ok(value)) => value,
         Ok(Err(error)) => {
@@ -694,7 +719,7 @@ fn outcome<T: Serialize>(result: Result<T, CmdError>) -> CallToolResult {
 
 /// A tool error the model reads: the error's kind and message, as the UI
 /// gets them.
-fn failure(error: &CmdError) -> CallToolResult {
+pub(super) fn failure(error: &CmdError) -> CallToolResult {
     let value = serde_json::to_value(error).unwrap_or_else(
         |_| serde_json::json!({ "kind": "internal", "message": error.to_string() }),
     );
