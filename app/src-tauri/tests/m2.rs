@@ -4418,15 +4418,21 @@ async fn other_tree_operations(s: &Arc<Services>, round: &str) -> Res<std::time:
     Ok(started.elapsed())
 }
 
+/// How long an operation may take while a keychain call hangs. The call
+/// hangs until the test releases it, so an operation that waits for it never
+/// finishes within any limit; this one only has to be longer than a busy CI
+/// runner needs for the operation itself (3 seconds was not).
+const WHILE_HANGING: std::time::Duration = std::time::Duration::from_secs(20);
+
 /// Runs [`other_tree_operations`] with a time limit while a keychain call
-/// hangs, then releases the call. The limit is far below the time the call
-/// hangs, so waiting for it fails the test.
+/// hangs, then releases the call. The call hangs until then, so waiting for
+/// it fails the test.
 async fn promptly_while_hanging(
     s: &Arc<Services>,
     round: &str,
     release: &std::sync::mpsc::Sender<()>,
 ) -> TestResult {
-    let limit = std::time::Duration::from_secs(3);
+    let limit = WHILE_HANGING;
     let outcome = tokio::time::timeout(limit, other_tree_operations(s, round)).await;
     // Released before any assertion, so a failure does not leave a thread
     // waiting for ever.
@@ -4661,7 +4667,7 @@ async fn a_hanging_cleanup_of_one_connection_does_not_hold_up_another() -> TestR
     keychain
         .failing
         .store(false, std::sync::atomic::Ordering::SeqCst);
-    let limit = std::time::Duration::from_secs(3);
+    let limit = WHILE_HANGING;
     let mut renamed = input(target, Environment::Development, false);
     renamed.name = "m2 ipc r10-1 renamed".into();
     let rename = tokio::time::timeout(limit, s.update_connection(&c.id, &renamed)).await;
@@ -4819,7 +4825,7 @@ async fn a_folder_delete_waiting_for_one_connection_holds_none_of_its_siblings()
     // on E's entry while holding E's record lock.
     let mut renamed_other = input(target, Environment::Development, false);
     renamed_other.name = "m2 ipc r11-1 other".into();
-    let limit = std::time::Duration::from_secs(3);
+    let limit = WHILE_HANGING;
     let edited_other =
         tokio::time::timeout(limit, s.update_connection(&other.id, &renamed_other)).await;
     let hanging = started.recv_timeout(std::time::Duration::from_secs(5));
