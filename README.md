@@ -75,7 +75,7 @@ Every [release](https://github.com/getvarve/varve/releases/latest) has these fil
 
 The macOS app, the Windows setup and the AppImage update themselves. A `.deb` or `.msi` install does not: install the new package to update it.
 
-**First launch on macOS.** The builds are not notarized by Apple yet. The install script is not affected, but a `.dmg` you download in a browser is: macOS refuses to open it the first time. Open **System Settings > Privacy & Security** and click **Open Anyway** once. Until the builds carry a Developer ID, macOS also asks once per update before Varve may read the passwords it saved in your keychain.
+**First launch on macOS.** From version 0.4.1 the macOS builds are signed with a Developer ID and notarized by Apple, so macOS opens them without a warning. If you update from 0.4.0 or older, macOS asks once more before Varve may read the passwords it saved in your keychain.
 
 </details>
 
