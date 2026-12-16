@@ -1,0 +1,10 @@
+# What the "Secrets" job in .github/workflows/ci.yml looks for, in every commit of the history.
+# A finding fails the job. One that is checked and harmless (a test key, a development default) gets a line in
+# .gitleaksignore; a real secret is revoked first, because a pushed secret stays in the history.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Third-party code, vendored as it is published: its test keys are its authors'."
+paths = ['''^vendor/''']
