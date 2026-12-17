@@ -21,6 +21,7 @@
 #![allow(unsafe_code)]
 
 pub mod api;
+pub mod connections;
 pub mod demo;
 pub mod ported;
 

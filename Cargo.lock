@@ -6703,6 +6703,7 @@ dependencies = [
  "tokio",
  "tokio-util",
  "tracing",
+ "varve-core",
  "varve-driver",
  "varve-extension",
  "varve-records",

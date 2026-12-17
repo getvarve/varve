@@ -16,6 +16,7 @@ crate-type = ["staticlib", "rlib"]
 
 [dependencies]
 varve-services = { path = "../services" }
+varve-core.workspace = true
 varve-driver.workspace = true
 varve-extension.workspace = true
 varve-records.workspace = true

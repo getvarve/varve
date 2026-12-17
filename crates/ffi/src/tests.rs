@@ -6,7 +6,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use varve_records::{ConnectionInput, PERSONAL_WORKSPACE};
+use varve_records::{ConnectionInput, PERSONAL_WORKSPACE, SecretKindName};
+use varve_services::connection_editor::FlowStep;
 
 use crate::demo;
 use varve_services::mcp::McpHost;
@@ -345,14 +346,79 @@ fn swift_fixtures_match_the_answers() {
         .join("../../macos/Tests/VarveKitTests/Fixtures");
     let update = std::env::var_os("VARVE_UPDATE_FIXTURES").is_some();
     let mut stale = Vec::new();
+    let first_connection = core
+        .services
+        .tree()
+        .unwrap_or_else(|e| panic!("{e}"))
+        .connections
+        .into_iter()
+        .next()
+        .map(|c| c.id)
+        .unwrap_or_default();
+    let mut new_form =
+        parse(&core.call_blocking("connection_form_new", "{}"))["ok"]["form"].clone();
+    new_form["name"] = json!("Fixture");
+    let filled = json!({ "form": new_form }).to_string();
+    let load = json!({ "id": first_connection }).to_string();
+    let mut answers: Vec<(&str, Value)> = Vec::new();
     for (name, method, request) in [
         ("app_info", "app_info", "{}"),
         ("display_info", "display_info", "{}"),
         ("workspace_tree", "workspace_tree", "{}"),
         ("tree", "tree", "{}"),
+        ("connection_form_new", "connection_form_new", "{}"),
+        (
+            "connection_form_load",
+            "connection_form_load",
+            load.as_str(),
+        ),
+        (
+            "connection_form_check",
+            "connection_form_check",
+            filled.as_str(),
+        ),
+        (
+            "connection_form_save",
+            "connection_form_save",
+            filled.as_str(),
+        ),
     ] {
-        let mut answer = parse(&core.call_blocking(method, request));
+        let answer = parse(&core.call_blocking(method, request));
         assert!(answer.get("ok").is_some(), "{method}: {answer}");
+        answers.push((name, answer));
+    }
+    // Answers that need a server or a user: the steps as the flow writes them.
+    let step = |step: FlowStep| json!({ "ok": serde_json::to_value(step).unwrap_or_default() });
+    answers.push((
+        "connect_ask_secret",
+        step(FlowStep::AskSecret {
+            flow_id: 3,
+            secret: SecretKindName::DbPassword,
+            reason: Some("password authentication failed for user \"varve\"".into()),
+            connection_name: "Orders".into(),
+            engine: varve_core::Engine::Postgres,
+            details: vec![varve_services::connection_editor::PromptDetail {
+                label: "Server",
+                value: "localhost:54318 / varve".into(),
+            }],
+        }),
+    ));
+    answers.push((
+        "connect_trust_host_key",
+        step(FlowStep::TrustHostKey {
+            flow_id: 4,
+            code: "host_key_unknown".into(),
+            fingerprints: vec!["SHA256:Zm9vYmFy".into()],
+            server: "bastion.example.com:22".into(),
+        }),
+    ));
+    let mut refused = parse(&core.call_blocking(
+        "connect_start",
+        r#"{"connectionId": "gone", "purpose": "open"}"#,
+    ));
+    assert!(refused.get("error").is_some(), "{refused}");
+    answers.push(("error_not_found", std::mem::take(&mut refused)));
+    for (name, mut answer) in answers {
         // The temp folder of this run would put a machine's own path in the
         // committed fixture; a fixed one keeps it the same everywhere.
         if let Some(data_dir) = answer.pointer_mut("/ok/dataDir") {
@@ -391,4 +457,121 @@ fn create_folder_takes_the_tauri_arguments_and_validates_the_name() {
     assert_eq!(answer["ok"]["parentId"], parent.as_str());
     let answer = parse(&core.call_blocking("create_folder", r#"{"name": "   "}"#));
     assert_eq!(answer["error"]["kind"], "invalid");
+}
+
+#[test]
+fn every_method_is_dispatched() {
+    let (core, _dir) = core();
+    for method in crate::api::METHODS {
+        let answer = parse(&core.call_blocking(method, "{}"));
+        assert_ne!(
+            answer["error"]["kind"], "unknownMethod",
+            "{method} is listed but not dispatched"
+        );
+    }
+}
+
+#[test]
+fn the_connection_editor_creates_checks_saves_and_deletes() {
+    let (core, _dir) = core();
+    let new = parse(&core.call_blocking("connection_form_new", r#"{"engine": "mysql"}"#));
+    let mut form = new["ok"]["form"].clone();
+    assert_eq!(form["engine"], "mysql");
+    assert_eq!(form["host"], "localhost");
+    assert_eq!(new["ok"]["required"], json!(["name", "host"]));
+
+    let request = json!({ "form": form }).to_string();
+    let check = parse(&core.call_blocking("connection_form_check", &request));
+    assert_eq!(check["ok"]["issues"][0]["field"], "name");
+    assert_eq!(check["ok"]["testKey"], Value::Null);
+
+    form["name"] = json!("Shop");
+    form["password"] = json!("typed");
+    form["savePassword"] = json!(false);
+    let request = json!({ "form": form }).to_string();
+    let check = parse(&core.call_blocking("connection_form_check", &request));
+    assert_eq!(check["ok"]["issues"], json!([]));
+    assert_eq!(check["ok"]["testKey"].as_str().map(str::len), Some(64));
+
+    let saved = parse(&core.call_blocking("connection_form_save", &request));
+    assert_eq!(saved["ok"]["outcome"], "saved", "{saved}");
+    let id = saved["ok"]["profile"]["id"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    assert_eq!(saved["ok"]["profile"]["savedSecrets"], json!([]));
+    assert_eq!(core.vault.typed_of(&id).password.as_deref(), Some("typed"));
+
+    let loaded =
+        parse(&core.call_blocking("connection_form_load", &json!({ "id": id }).to_string()));
+    assert_eq!(loaded["ok"]["form"]["name"], "Shop");
+    assert_eq!(
+        loaded["ok"]["form"]["password"], "",
+        "secrets are never loaded"
+    );
+    assert_eq!(loaded["ok"]["profile"]["id"], id.as_str());
+
+    let deleted = parse(&core.call_blocking("delete_connection", &json!({ "id": id }).to_string()));
+    assert_eq!(deleted["ok"], Value::Null);
+    assert!(
+        core.vault.typed_of(&id).is_empty(),
+        "its typed password went with it"
+    );
+}
+
+#[test]
+fn a_connect_answer_takes_exactly_one_answer() {
+    let (core, _dir) = core();
+    let both = parse(&core.call_blocking(
+        "connect_answer",
+        r#"{"flowId": 1, "trust": true, "cancel": true}"#,
+    ));
+    assert_eq!(both["error"]["kind"], "badRequest");
+    let gone = parse(&core.call_blocking("connect_answer", r#"{"flowId": 1, "trust": true}"#));
+    assert_eq!(gone["error"]["kind"], "notFound");
+    let cancel = parse(&core.call_blocking("connect_cancel", r#"{"flowId": 1}"#));
+    assert_eq!(cancel["ok"], Value::Null);
+}
+
+#[test]
+fn deleting_a_folder_with_its_contents_forgets_their_typed_secrets() {
+    let (core, _dir) = core();
+    let folder = parse(&core.call_blocking("create_folder", r#"{"name": "Old"}"#));
+    let folder_id = folder["ok"]["id"].as_str().unwrap_or_default().to_owned();
+    let new = parse(&core.call_blocking(
+        "connection_form_new",
+        &json!({ "folderId": folder_id }).to_string(),
+    ));
+    let mut form = new["ok"]["form"].clone();
+    form["name"] = json!("Inside");
+    form["password"] = json!("typed");
+    form["savePassword"] = json!(false);
+    let saved =
+        parse(&core.call_blocking("connection_form_save", &json!({ "form": form }).to_string()));
+    let id = saved["ok"]["profile"]["id"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    assert!(!core.vault.typed_of(&id).is_empty());
+    let deleted = parse(&core.call_blocking(
+        "delete_folder",
+        &json!({ "id": folder_id, "mode": "delete_contents" }).to_string(),
+    ));
+    assert_eq!(deleted["ok"], Value::Null, "{deleted}");
+    assert!(core.vault.typed_of(&id).is_empty());
+}
+
+#[test]
+fn a_services_error_carries_what_to_show_for_it() {
+    let (core, _dir) = core();
+    let answer = parse(&core.call_blocking("connection_form_load", r#"{"id": "gone"}"#));
+    assert_eq!(answer["error"]["kind"], "notFound");
+    assert_eq!(answer["error"]["presented"]["title"], "Not found");
+    assert_eq!(
+        answer["error"]["presented"]["message"],
+        answer["error"]["message"]
+    );
+    let ours = parse(&core.call_blocking("no_such_method", "{}"));
+    assert_eq!(ours["error"]["kind"], "unknownMethod");
+    assert_eq!(ours["error"].get("presented"), None);
 }

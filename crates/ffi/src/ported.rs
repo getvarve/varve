@@ -1,8 +1,9 @@
 //! Which Tauri commands the native apps can call yet.
 //!
 //! Every Tauri command (`app/src-tauri/src/ipc.rs`) is in exactly one of
-//! three places: [`crate::api::METHODS`] (ported), [`WINDOW_ONLY`] (belongs
-//! to the Tauri window and has a native counterpart in the app itself), or
+//! four places: [`crate::api::METHODS`] (ported), [`REPLACED`] (a native
+//! method does its work in another shape), [`WINDOW_ONLY`] (belongs to the
+//! Tauri window and has a native counterpart in the app itself), or
 //! [`NOT_PORTED`] (still to do). The test below reads `ipc.rs`, so a new
 //! Tauri command fails the build of this crate's tests until it is placed,
 //! and porting a method means moving its name out of [`NOT_PORTED`].
@@ -28,33 +29,30 @@ pub const WINDOW_ONLY: &[&str] = &[
     "reload_report",
 ];
 
+/// Tauri commands whose work a native method does in another shape, with
+/// that method. The editor sends its whole form and the services run the
+/// steps the Vue UI ran one command at a time; a connect answers prompts
+/// through a flow instead of being called again with the typed secrets.
+pub const REPLACED: &[(&str, &str)] = &[
+    ("create_connection", "connection_form_save"),
+    ("update_connection", "connection_form_save"),
+    ("save_secret", "connection_form_save"),
+    ("test_connection", "connection_form_test"),
+    ("open_session", "connect_start"),
+    ("trust_ssh_host_key", "connect_answer"),
+];
+
 /// Tauri commands the native apps cannot call yet. Shrinks as screens are
 /// ported (plan: phases 2 to 10).
 pub const NOT_PORTED: &[&str] = &[
     "ext_invoke",
-    "update_folder",
-    "move_folder",
-    "folder_contents",
-    "delete_folder",
     "reorder",
-    "create_connection",
-    "update_connection",
-    "move_connection",
-    "duplicate_connection",
-    "delete_connection",
-    "save_secret",
-    "forget_secret",
-    "trust_ssh_host_key",
     "create_query",
     "update_query",
     "delete_query",
-    "test_connection",
-    "open_session",
     "execute",
     "cancel",
-    "close_session",
     "open_transactions",
-    "busy_sessions",
     "activity",
     "query_history",
     "clear_activity",
@@ -163,7 +161,7 @@ pub const NOT_PORTED: &[&str] = &[
 mod tests {
     use std::collections::BTreeSet;
 
-    use super::{NOT_PORTED, WINDOW_ONLY};
+    use super::{NOT_PORTED, REPLACED, WINDOW_ONLY};
     use crate::api::METHODS;
 
     /// The command names in `tauri::generate_handler![...]` of `ipc.rs`.
@@ -194,7 +192,13 @@ mod tests {
             tauri.len()
         );
         let mut placed = BTreeSet::new();
-        for name in METHODS.iter().chain(WINDOW_ONLY).chain(NOT_PORTED) {
+        let replaced = REPLACED.iter().map(|(tauri, _)| tauri);
+        for name in METHODS
+            .iter()
+            .chain(replaced)
+            .chain(WINDOW_ONLY)
+            .chain(NOT_PORTED)
+        {
             if tauri.contains(*name) {
                 assert!(placed.insert(*name), "{name} is in more than one list");
             }
@@ -212,6 +216,19 @@ mod tests {
         for name in WINDOW_ONLY.iter().chain(NOT_PORTED) {
             assert!(tauri.contains(*name), "{name} is no Tauri command");
             assert!(!METHODS.contains(name), "{name} is ported and still listed");
+        }
+    }
+
+    #[test]
+    fn every_replaced_command_names_a_ported_method() {
+        let tauri = tauri_commands();
+        for (command, method) in REPLACED {
+            assert!(tauri.contains(*command), "{command} is no Tauri command");
+            assert!(METHODS.contains(method), "{method} is not a method");
+            assert!(
+                !METHODS.contains(command),
+                "{command} is ported and replaced"
+            );
         }
     }
 }
