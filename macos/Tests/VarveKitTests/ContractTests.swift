@@ -202,6 +202,27 @@ import Testing
         let check = try Core.decode(fixture("saved_query_check"), as: Issues.self)
         #expect(check.issues.map(\.field) == ["name", "sql"])
     }
+
+    @Test func readsSyntaxSpansAndCompletions() throws {
+        // `SELECT 'a' -- b\nFROM t WHERE n = 1` in the PostgreSQL dialect.
+        let spans = try Core.decode(fixture("sql_highlight"), as: HighlightAnswer.self).spans
+        #expect(spans.first == SyntaxSpan(range: NSRange(location: 0, length: 6), style: .keyword))
+        #expect(spans.map(\.style) == [.keyword, .string, .comment, .keyword, .keyword, .number])
+        #expect(spans.last?.range == NSRange(location: 33, length: 1))
+
+        let completion = try Core.decode(fixture("sql_complete"), as: CompleteAnswer.self).completion
+        #expect(completion?.range == NSRange(location: 9, length: 2))
+        #expect(completion?.words.prefix(2) == ["FREE", "FROM"])
+    }
+
+    @Test func refusesSpansThatAreNotInThrees() {
+        #expect(throws: (any Error).self) {
+            _ = try Core.decode(#"{"ok":{"spans":[0,6]}}"#, as: HighlightAnswer.self)
+        }
+        #expect(throws: (any Error).self) {
+            _ = try Core.decode(#"{"ok":{"spans":[0,6,9]}}"#, as: HighlightAnswer.self)
+        }
+    }
 }
 
 @Suite struct ErrorTests {

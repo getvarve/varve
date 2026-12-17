@@ -64,10 +64,7 @@ private struct SidebarRow: View {
                 HStack(spacing: 5) {
                     Text(connection.name)
                     if model.session(of: connection.id) != nil {
-                        Circle()
-                            .fill(.green)
-                            .frame(width: 6, height: 6)
-                            .accessibilityLabel("Connected")
+                        ConnectedDot()
                     }
                     Spacer(minLength: 6)
                     EnvironmentWord(environment: connection.environment)
@@ -90,6 +87,19 @@ private struct SidebarRow: View {
             case .query: total
             }
         }
+    }
+}
+
+/// The dot after the name of a connected connection: green, and on the selected row in the
+/// selection's text colour, where green would vanish on the accent.
+private struct ConnectedDot: View {
+    @Environment(\.backgroundProminence) private var prominence
+
+    var body: some View {
+        Circle()
+            .fill(prominence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.green))
+            .frame(width: 6, height: 6)
+            .accessibilityLabel("Connected")
     }
 }
 

@@ -10,7 +10,7 @@ struct QueryEditorView: View {
 
     var body: some View {
         VSplitView {
-            SQLEditor(model: model)
+            SQLEditor(model: model, engine: model.connectionId.flatMap { app.connection($0)?.engine })
                 .frame(maxWidth: .infinity, minHeight: 120, idealHeight: 260)
             ResultsPane(model: model, title: title)
                 .frame(maxWidth: .infinity, minHeight: 160, idealHeight: 320)
