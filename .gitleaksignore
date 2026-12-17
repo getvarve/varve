@@ -1,0 +1,43 @@
+# Findings of gitleaks that were checked and are no secret: test keys and development defaults.
+# One line per finding, as gitleaks prints it (Fingerprint): commit:file:rule:line.
+# Add a line only after checking where the value comes from and that nothing real opens with it.
+
+# The server's development defaults. A production server refuses them (App\Deployment\ProductionSettings).
+9e08bb05681e684b20ceb8ed38861e55a3341371:apps/api/.env:generic-api-key:35
+9e08bb05681e684b20ceb8ed38861e55a3341371:apps/api/.env:generic-api-key:36
+
+# Keys made up for the server's tests of what sync refuses.
+98a0102981345e1cfa94974f702bfccb6e8e5a66:apps/api/tests/Unit/Sync/SecretGuardTest.php:private-key:86
+98a0102981345e1cfa94974f702bfccb6e8e5a66:apps/api/tests/Unit/Sync/SecretGuardTest.php:private-key:89
+d0b37b0b2feb885c0ed5446434d87708e998f313:apps/api/tests/Functional/SyncPayloadTest.php:private-key:51
+d0b37b0b2feb885c0ed5446434d87708e998f313:apps/api/tests/Unit/Sync/SecretGuardTest.php:private-key:61
+
+# A key made for the test of the passphrase cache.
+23353a9c6d0f2c123a937090fd9cbb90aff93d91:app/src-tauri/tests/secret_cache.rs:private-key:481
+
+# Keys made for the tests of the TLS key reader, one per format.
+d44f0c367b863a8804924a62e7d37c796c34adb0:crates/driver/src/tls_key.rs:private-key:1197
+d44f0c367b863a8804924a62e7d37c796c34adb0:crates/driver/src/tls_key.rs:private-key:778
+d44f0c367b863a8804924a62e7d37c796c34adb0:crates/driver/src/tls_key.rs:private-key:785
+d44f0c367b863a8804924a62e7d37c796c34adb0:crates/driver/src/tls_key.rs:private-key:795
+d44f0c367b863a8804924a62e7d37c796c34adb0:crates/driver/src/tls_key.rs:private-key:804
+d44f0c367b863a8804924a62e7d37c796c34adb0:crates/driver/src/tls_key.rs:private-key:811
+d44f0c367b863a8804924a62e7d37c796c34adb0:crates/driver/src/tls_key.rs:private-key:821
+d44f0c367b863a8804924a62e7d37c796c34adb0:crates/driver/src/tls_key.rs:private-key:838
+d44f0c367b863a8804924a62e7d37c796c34adb0:crates/driver/src/tls_key.rs:private-key:858
+d44f0c367b863a8804924a62e7d37c796c34adb0:crates/driver/src/tls_key.rs:private-key:879
+d44f0c367b863a8804924a62e7d37c796c34adb0:crates/driver/src/tls_key.rs:private-key:890
+d44f0c367b863a8804924a62e7d37c796c34adb0:crates/driver/src/tls_key.rs:private-key:900
+
+# A key made for the tests of the SSH key reader.
+8f4973f031a6e3d45a29938475c68f9e9b7d4909:crates/tunnel/src/keys.rs:private-key:153
+
+# Made-up passwords and tokens the activity log's redactor is tested with.
+3b585604bc69d3da4489389c97dc8858213681a5:crates/activity/src/redact/mod.rs:curl-auth-user:1074
+3b585604bc69d3da4489389c97dc8858213681a5:crates/activity/src/redact/mod.rs:generic-api-key:1024
+3b585604bc69d3da4489389c97dc8858213681a5:crates/activity/src/redact/mod.rs:generic-api-key:1025
+3b585604bc69d3da4489389c97dc8858213681a5:crates/activity/src/redact/mod.rs:generic-api-key:1049
+3b585604bc69d3da4489389c97dc8858213681a5:crates/activity/src/redact/mod.rs:generic-api-key:989
+3b585604bc69d3da4489389c97dc8858213681a5:crates/activity/tests/audit_regressions.rs:curl-auth-user:4883
+3b585604bc69d3da4489389c97dc8858213681a5:crates/activity/tests/audit_regressions.rs:generic-api-key:14508
+3b585604bc69d3da4489389c97dc8858213681a5:crates/activity/tests/audit_regressions.rs:generic-api-key:7160
