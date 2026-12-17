@@ -114,6 +114,7 @@ fn view_summary(view: &MyView) -> ObjectSummary {
         flags.push("read only".to_owned());
     }
     ObjectSummary {
+        note: None,
         object: object_ref(ObjectKind::View, &view.database, None, &view.name),
         comment: None,
         detail: view.security.as_ref().map(|s| format!("SQL SECURITY {s}")),
@@ -271,6 +272,7 @@ pub(crate) async fn list_routines(
                 flags.push("invoker".to_owned());
             }
             Ok(ObjectSummary {
+                note: None,
                 object: object_ref(kind, database, None, &r.name),
                 comment: r.comment.clone(),
                 detail: r.returns.as_ref().map(|t| format!("returns {t}")),
@@ -357,6 +359,7 @@ pub(crate) async fn list_packages(
         .map(|row| {
             let p = parse_package(&row, database)?;
             Ok(ObjectSummary {
+                note: None,
                 object: object_ref(kind, database, None, &p.name),
                 comment: p.comment.clone(),
                 detail: None,
@@ -499,6 +502,7 @@ pub(crate) async fn list_events(
                 MyEventStatus::SlavesideDisabled => vec!["disabled on replica".to_owned()],
             };
             Ok(ObjectSummary {
+                note: None,
                 object: object_ref(ObjectKind::Event, database, None, &e.name),
                 comment: e.comment.clone(),
                 detail: Some(schedule_text(&e.schedule)),
@@ -542,6 +546,7 @@ pub(crate) async fn list_sequences(
     rows.iter()
         .map(|row| {
             Ok(ObjectSummary {
+                note: None,
                 object: object_ref(ObjectKind::Sequence, database, None, &req(&row, "name")?),
                 comment: text_nonempty(&row, "comment")?,
                 detail: None,

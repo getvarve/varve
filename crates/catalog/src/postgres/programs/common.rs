@@ -349,6 +349,7 @@ pub(super) fn summary(
     flags: Vec<String>,
 ) -> CatalogResult<ObjectSummary> {
     Ok(ObjectSummary {
+        note: None,
         object: ObjectRef {
             kind,
             database: row.text("db")?,

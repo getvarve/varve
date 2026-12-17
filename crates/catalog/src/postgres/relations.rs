@@ -343,6 +343,7 @@ fn summary(
     system: bool,
 ) -> ObjectSummary {
     ObjectSummary {
+        note: None,
         object,
         comment,
         detail,
@@ -478,6 +479,15 @@ fn rel_summary(rel: &RelRow, database: Option<&str>) -> ObjectSummary {
     if matches!(rel.relkind.as_str(), "r" | "m") {
         summary.row_estimate = rel.row_estimate.and_then(|r| u64::try_from(r).ok());
         summary.size_bytes = rel.total_bytes.and_then(|b| u64::try_from(b).ok());
+        summary.note = match kind {
+            // The bound holds no figures; a materialized view's detail is its size.
+            ObjectKind::Partition => summary.detail.clone(),
+            ObjectKind::MaterializedView => None,
+            _ => summary
+                .row_estimate
+                .is_none()
+                .then(|| "not analyzed".to_owned()),
+        };
     }
     summary
 }
@@ -529,14 +539,20 @@ pub async fn list(
                                 .location
                                 .clone()
                                 .or_else(|| t.size_bytes.map(pretty_bytes));
-                            summary(
+                            let mut summary = summary(
                                 object_ref(ObjectKind::Tablespace, None, None, None, &t.name),
                                 t.comment,
                                 detail,
                                 Vec::new(),
                                 false,
                                 t.system,
-                            )
+                            );
+                            // The size stands in for a missing location.
+                            if t.location.is_none() {
+                                summary.size_bytes =
+                                    t.size_bytes.and_then(|b| u64::try_from(b).ok());
+                            }
+                            summary
                         })
                         .collect(),
                 )
@@ -1205,19 +1221,22 @@ pub async fn databases(
         .into_iter()
         .map(|d| {
             let detail = d.size_bytes.map(pretty_bytes);
+            let size_bytes = d.size_bytes.and_then(|b| u64::try_from(b).ok());
             let flag_list = flags(&[
                 (d.is_template, "template"),
                 (!d.allow_connections, "no connections"),
                 (d.connection_limit == -2, "invalid"),
             ]);
-            summary(
+            let mut summary = summary(
                 object_ref(ObjectKind::Database, Some(&d.name), None, None, &d.name),
                 d.comment,
                 detail,
                 flag_list,
                 true,
                 d.system,
-            )
+            );
+            summary.size_bytes = size_bytes;
+            summary
         })
         .collect())
 }

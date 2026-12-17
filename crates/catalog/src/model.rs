@@ -160,9 +160,20 @@ pub struct ObjectSummary {
     /// last `VACUUM`, `ANALYZE` or `CREATE INDEX`; `pg_total_relation_size`
     /// would wait behind a session holding the table locked). MySQL /
     /// MariaDB: `DATA_LENGTH + INDEX_LENGTH` (for a partitioned table the
-    /// server's sum over its partitions). `None` for every other object.
+    /// server's sum over its partitions). Also a PostgreSQL database's size
+    /// (`pg_database_size`, where the user may connect to it) and a
+    /// tablespace's when it has no location to show. `None` for every
+    /// other object.
     #[serde(default)]
     pub size_bytes: Option<u64>,
+    /// For an interface that writes the figures itself from `row_estimate`
+    /// and `size_bytes` (in the system's number format): the words of
+    /// `detail` without those figures, such as a MySQL table's engine, a
+    /// partition's bound or `not analyzed`. `None` when the detail is only
+    /// figures. When neither `row_estimate` nor `size_bytes` is set, the
+    /// detail holds no figures and is shown as it is.
+    #[serde(default)]
+    pub note: Option<String>,
 }
 
 /// How many objects of one kind a container holds.
