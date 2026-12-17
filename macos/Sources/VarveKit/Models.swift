@@ -77,6 +77,7 @@ public struct SavedQuery: Codable, Sendable, Identifiable, Hashable {
     public var database: String?
     public var name: String
     public var sql: String
+    public var tags: [String]
 }
 
 /// The flat records of the workspace (`Tree` in crates/services/src/commands.rs).
