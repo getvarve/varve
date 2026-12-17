@@ -302,6 +302,12 @@ impl std::fmt::Debug for SecretInput {
 }
 
 impl SecretInput {
+    /// Wraps a secret typed in an interface.
+    #[must_use]
+    pub fn new(value: String) -> Self {
+        Self(value)
+    }
+
     fn into_secret(self) -> Secret {
         Secret::new(self.0)
     }

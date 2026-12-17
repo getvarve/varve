@@ -2,11 +2,12 @@
 //! address is written.
 //!
 //! Moved out of the Vue UI (`packages/ui/src/lib/display.ts`: `ENGINE_INFO`,
-//! `ENVIRONMENT_INFO`, `ENVIRONMENT_HELP`, `hostPort`) so the native apps use
-//! the same words. Colors stay with each interface.
+//! `ENVIRONMENT_INFO`, `ENVIRONMENT_HELP`, `TLS_MODE_INFO`, `hostPort`) so the
+//! native apps use the same words. Colors stay with each interface.
 
 use serde::Serialize;
 use varve_core::Engine;
+use varve_driver::TlsMode;
 use varve_records::Environment;
 
 /// What an interface shows for an engine.
@@ -21,6 +22,8 @@ pub struct EngineInfo {
     pub name: &'static str,
     /// The versions Varve supports.
     pub versions: &'static str,
+    /// The port used when a profile names none.
+    pub default_port: u16,
 }
 
 /// What an interface shows for an environment tag.
@@ -65,6 +68,7 @@ pub fn engine_info(engine: Engine) -> EngineInfo {
         code,
         name,
         versions,
+        default_port: varve_records::default_port(engine),
     }
 }
 
@@ -122,6 +126,65 @@ pub fn environment_info(environment: Environment) -> EnvironmentInfo {
     }
 }
 
+/// What an interface shows for a TLS mode.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct TlsModeInfo {
+    /// The mode.
+    pub mode: TlsMode,
+    /// The mode's name as PostgreSQL writes it (`verify-ca`).
+    pub label: &'static str,
+    /// What the mode does.
+    pub help: &'static str,
+}
+
+/// Every TLS mode, from none to the strictest.
+#[must_use]
+pub fn tls_modes() -> Vec<TlsModeInfo> {
+    [
+        TlsMode::Disable,
+        TlsMode::Prefer,
+        TlsMode::Require,
+        TlsMode::VerifyCa,
+        TlsMode::VerifyFull,
+    ]
+    .into_iter()
+    .map(tls_mode_info)
+    .collect()
+}
+
+/// What an interface shows for `mode`.
+#[must_use]
+pub fn tls_mode_info(mode: TlsMode) -> TlsModeInfo {
+    let (label, help) = match mode {
+        TlsMode::Disable => (
+            "disable",
+            "No encryption. Only for local servers or trusted networks.",
+        ),
+        TlsMode::Prefer => (
+            "prefer",
+            "Uses TLS when the server offers it and falls back to an unencrypted connection \
+             otherwise. For Redis, connects without TLS when the port answers plain Redis and \
+             with TLS otherwise; for a Redis endpoint that accepts both, choose require so the \
+             password is never sent unencrypted.",
+        ),
+        TlsMode::Require => (
+            "require",
+            "Always encrypts, but does not verify the server certificate.",
+        ),
+        TlsMode::VerifyCa => (
+            "verify-ca",
+            "Encrypts and verifies the server certificate against the CA certificate below.",
+        ),
+        TlsMode::VerifyFull => (
+            "verify-full",
+            "Encrypts, verifies the certificate against the CA and checks that it was issued \
+             for this host name. Recommended for production.",
+        ),
+    };
+    TlsModeInfo { mode, label, help }
+}
+
 /// `host:port`, with an IPv6 address in brackets (`[::1]:22`) so the port
 /// stays readable.
 #[must_use]
@@ -159,6 +222,19 @@ mod tests {
                 assert_eq!(rest, rest.to_lowercase(), "{word} is not in sentence case");
             }
         }
+    }
+
+    #[test]
+    fn every_tls_mode_has_the_words_of_the_vue_ui() {
+        let modes = tls_modes();
+        assert_eq!(modes.len(), 5);
+        assert_eq!(tls_mode_info(TlsMode::VerifyCa).label, "verify-ca");
+        assert!(modes.iter().all(|m| m.help.ends_with('.')));
+        assert!(
+            tls_mode_info(TlsMode::Prefer)
+                .help
+                .contains("otherwise. For Redis")
+        );
     }
 
     #[test]
