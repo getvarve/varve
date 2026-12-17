@@ -8,10 +8,26 @@ import VarveKit
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.appearsActive) private var appearsActive
+    /// Rows run on below the visible part of the list: the footer's hairline shows.
+    @State private var rowsBelow = false
 
     var body: some View {
         @Bindable var model = model
-        List(selection: $model.selection) {
+        // The footer sits under the list, not over it, so it stands on the sidebar's own ground
+        // with no bar of its own; a hairline marks it while rows run on below.
+        VStack(spacing: 0) {
+            list
+            if rowsBelow {
+                Divider()
+            }
+            footer
+        }
+        .searchable(text: $model.filter, placement: .sidebar, prompt: "Filter")
+    }
+
+    private var list: some View {
+        @Bindable var model = model
+        return List(selection: $model.selection) {
             if model.isReady {
                 Section("Personal") {
                     if model.sidebar.isEmpty, !model.filterText.isEmpty {
@@ -35,30 +51,31 @@ struct SidebarView: View {
                 activate(item)
             }
         }
-        .searchable(text: $model.filter, placement: .sidebar, prompt: "Filter")
-        .safeAreaBar(edge: .bottom) {
-            // Looks like the rows above it: primary text and an icon in the sidebar's tint, both
-            // dimmed like the rows while the window is in the background. A bar, so rows that
-            // scroll under it fade out instead of running through it.
-            Button { model.beginNewFolder() } label: {
-                Label {
-                    Text("New folder")
-                        .foregroundStyle(appearsActive ? .primary : .secondary)
-                } icon: {
-                    Image(systemName: "folder.badge.plus")
-                        .foregroundStyle(appearsActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .disabled(!model.isReady)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-            // The sidebar's own ground under a hairline, as the rows above it stand on.
-            .background(SidebarGround())
-            .overlay(alignment: .top) { Divider() }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.visibleRect.maxY < geometry.contentSize.height - 1
+        } action: { _, below in
+            rowsBelow = below
         }
+    }
+
+    /// Looks like the rows above it: primary text and an icon in the sidebar's tint, both dimmed
+    /// like the rows while the window is in the background.
+    private var footer: some View {
+        Button { model.beginNewFolder() } label: {
+            Label {
+                Text("New folder")
+                    .foregroundStyle(appearsActive ? .primary : .secondary)
+            } icon: {
+                Image(systemName: "folder.badge.plus")
+                    .foregroundStyle(appearsActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(!model.isReady)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
     }
 
     /// Return or a double click: an object runs its default action unless the row opens
@@ -404,17 +421,4 @@ extension ObjectNode {
         default: "doc"
         }
     }
-}
-
-/// The material the sidebar itself is drawn on, for a bar that sits on the sidebar's ground.
-private struct SidebarGround: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.material = .sidebar
-        view.blendingMode = .behindWindow
-        view.state = .followsWindowActiveState
-        return view
-    }
-
-    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }
