@@ -64,9 +64,18 @@ public struct ObjectNode: Codable, Sendable, Hashable, Identifiable {
     public var objectKind: String?
     /// An object: its comment.
     public var comment: String?
-    /// An object: its first flag (`partitioned`, `unlogged`) and the catalog's short detail.
-    public var flag: String?
+    /// An object: its flags (`not null`, `unlogged`) and the catalog's short detail.
+    public var flags: [String]
     public var detail: String?
+    /// Estimated rows and size in bytes, for tables, partitions, materialized views and
+    /// PostgreSQL databases; `note` holds the detail's other words (a MySQL engine, a bound).
+    public var rowEstimate: UInt64?
+    public var sizeBytes: UInt64?
+    public var note: String?
+    /// Where the node is: its database and schema (an object's own, a group's container, a
+    /// schema's database). A database node's database is itself.
+    public var placeDatabase: String?
+    public var placeSchema: String?
     /// A tool node: what it opens (`keys`, `console`, `notify`, `pubsub`).
     public var action: String?
     /// A Redis database: its key count as shown.
@@ -79,18 +88,28 @@ public struct ObjectNode: Codable, Sendable, Hashable, Identifiable {
     public var id: String { key }
 
     private enum CodingKeys: String, CodingKey {
-        case type, key, connectionId, name, current, kind, count, summary, keys, database, action
+        case type, key, connectionId, name, current, kind, count, summary, keys, database, action, container
+    }
+
+    private struct Place: Decodable {
+        var database: String?
+        var schema: String?
     }
 
     private struct Summary: Decodable {
         struct Ref: Decodable {
             var kind: String
+            var database: String?
+            var schema: String?
         }
 
         var object: Ref
         var comment: String?
         var flags: [String]
         var detail: String?
+        var rowEstimate: UInt64?
+        var sizeBytes: UInt64?
+        var note: String?
     }
 
     public init(from decoder: any Decoder) throws {
@@ -106,11 +125,29 @@ public struct ObjectNode: Codable, Sendable, Hashable, Identifiable {
         let summary = try c.decodeIfPresent(Summary.self, forKey: .summary)
         objectKind = summary?.object.kind
         comment = summary?.comment
-        flag = summary?.flags.first
+        flags = summary?.flags ?? []
         detail = summary?.detail
+        rowEstimate = summary?.rowEstimate
+        sizeBytes = summary?.sizeBytes
+        note = summary?.note
         action = try c.decodeIfPresent(String.self, forKey: .action)
         keys = try c.decodeIfPresent(String.self, forKey: .keys)
         database = type == .schema ? try c.decode(String.self, forKey: .database) : nil
+        switch type {
+        case .database:
+            placeDatabase = name
+            placeSchema = nil
+        case .schema:
+            placeDatabase = database
+            placeSchema = name
+        case .group:
+            let container = try c.decode(Place.self, forKey: .container)
+            placeDatabase = container.database
+            placeSchema = container.schema
+        default:
+            placeDatabase = summary?.object.database
+            placeSchema = summary?.object.schema
+        }
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -369,10 +406,8 @@ public struct OverviewRow: Decodable, Sendable, Hashable, Identifiable {
     public var kindLabel: String
     /// Estimated rows.
     public var rows: UInt64?
-    /// Bytes on disk.
+    /// Bytes on disk; written with ``ObjectFigures/bytes(_:locale:)``, as in the tree.
     public var size: UInt64?
-    /// `16.0 KiB`; empty when unknown.
-    public var sizeText: String
     public var comment: String?
 
     public var id: String { key }

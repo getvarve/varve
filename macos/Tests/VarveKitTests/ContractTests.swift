@@ -316,6 +316,34 @@ import Testing
         return try String(contentsOf: url, encoding: .utf8)
     }
 
+    private func node(_ json: String) throws -> ObjectNode {
+        try JSONDecoder().decode(ObjectNode.self, from: Data(json.utf8))
+    }
+
+    @Test func hintsWriteTheFiguresAndThenTheFlags() throws {
+        let dutch = Locale(identifier: "nl_NL")
+        func object(_ summary: String) -> String {
+            #"{"type":"object","key":"k","connectionId":"c","name":"n","summary":"# + summary + "}"
+        }
+        // A column: its type, then "not null".
+        let column = try node(object(
+            #"{"object":{"kind":"column","database":"shop","schema":"public","name":"id"},"flags":["not null"],"detail":"bigint","hasChildren":false,"system":false}"#
+        ))
+        #expect(column.hint(locale: dutch) == "bigint, not null")
+        #expect(column.placeDatabase == "shop" && column.placeSchema == "public")
+        // A MySQL table: the engine stays, the figures are the app's.
+        let table = try node(object(
+            #"{"object":{"kind":"table","database":"shop","name":"orders"},"flags":[],"detail":"InnoDB, ~5000 rows, 16.0 KB","rowEstimate":5000,"sizeBytes":16000,"note":"InnoDB","hasChildren":true,"system":false}"#
+        ))
+        #expect(table.hint(locale: dutch) == "InnoDB, ~5.000 rows, \(ObjectFigures.bytes(16_000, locale: dutch))")
+        // The database the connection opens.
+        let database = try node(
+            #"{"type":"database","key":"d","connectionId":"c","name":"varve","current":true,"summary":{"object":{"kind":"database","database":"varve","name":"varve"},"flags":[],"detail":"7593 kB","sizeBytes":7775232,"hasChildren":true,"system":false}}"#
+        )
+        #expect(database.hint(locale: dutch) == "default, \(ObjectFigures.bytes(7_775_232, locale: dutch))")
+        #expect(database.placeDatabase == "varve")
+    }
+
     @Test func readsTheObjectSteps() throws {
         #expect(try Core.decode(fixture("objects_needs_session"), as: ObjectStep.self) == .needsSession(database: nil))
         #expect(
@@ -403,7 +431,7 @@ import Testing
         #expect(row.name == "orders")
         #expect(row.kindLabel == "Table")
         #expect(row.rows == 4100)
-        #expect(row.sizeText == "16.0 KiB")
+        #expect(row.size == 16384)
         #expect(row.comment == "Orders of the shop")
         #expect(view.nodes.map(\.name) == ["orders"])
         #expect(view.nodes.first?.type == .object)

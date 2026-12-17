@@ -9,16 +9,16 @@
               "expandable": false,
               "expanded": false,
               "item": {
-                "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
+                "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
                 "needsLoad": false,
-                "ownerKey": "objects:01a28470-3a42-76a6-b278-d9f3764ebb1a",
+                "ownerKey": "objects:01a28486-f486-724d-ac0b-d3ae7cbc1654",
                 "state": {
                   "message": "Connecting…",
                   "status": "loading"
                 },
                 "type": "status"
               },
-              "key": "objects:01a28470-3a42-76a6-b278-d9f3764ebb1a#status"
+              "key": "objects:01a28486-f486-724d-ac0b-d3ae7cbc1654#status"
             },
             {
               "children": [],
@@ -27,22 +27,22 @@
               "item": {
                 "attached": true,
                 "query": {
-                  "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
-                  "createdAt": 1797518277188,
+                  "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
+                  "createdAt": 1797519766664,
                   "database": "postgres",
                   "folderId": null,
-                  "id": "01a28470-3a44-75b7-b300-8afda48ec096",
+                  "id": "01a28486-f488-7223-8186-7cff61de8159",
                   "name": "Largest tables",
                   "sortOrder": 0,
                   "sql": "SELECT relname, pg_total_relation_size(oid) AS bytes\nFROM pg_class WHERE relkind = 'r'\nORDER BY bytes DESC LIMIT 20;",
                   "tags": [],
-                  "updatedAt": 1797518277188,
+                  "updatedAt": 1797519766664,
                   "version": 1,
                   "workspaceId": "personal"
                 },
                 "type": "query"
               },
-              "key": "attached:01a28470-3a42-76a6-b278-d9f3764ebb1a:01a28470-3a44-75b7-b300-8afda48ec096"
+              "key": "attached:01a28486-f486-724d-ac0b-d3ae7cbc1654:01a28486-f488-7223-8186-7cff61de8159"
             }
           ],
           "expandable": true,
@@ -51,13 +51,13 @@
             "address": "localhost:54318",
             "connection": {
               "color": null,
-              "createdAt": 1797518277186,
+              "createdAt": 1797519766662,
               "database": "postgres",
               "engine": "postgres",
               "environment": "development",
-              "folderId": "01a28470-3a40-7751-a72a-1eb69521ac3a",
+              "folderId": "01a28486-f485-7592-a3f6-0195a07f838a",
               "host": "localhost",
-              "id": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
+              "id": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
               "name": "PostgreSQL 18",
               "options": {
                 "confirmDestructive": true,
@@ -85,14 +85,14 @@
                 "clientKeyPath": null,
                 "mode": "prefer"
               },
-              "updatedAt": 1797518277186,
+              "updatedAt": 1797519766662,
               "username": "varve",
               "version": 1,
               "workspaceId": "personal"
             },
             "type": "connection"
           },
-          "key": "connection:01a28470-3a42-76a6-b278-d9f3764ebb1a"
+          "key": "connection:01a28486-f486-724d-ac0b-d3ae7cbc1654"
         },
         {
           "children": [],
@@ -102,13 +102,13 @@
             "address": "localhost:33084",
             "connection": {
               "color": null,
-              "createdAt": 1797518277186,
+              "createdAt": 1797519766663,
               "database": null,
               "engine": "mysql",
               "environment": "development",
-              "folderId": "01a28470-3a40-7751-a72a-1eb69521ac3a",
+              "folderId": "01a28486-f485-7592-a3f6-0195a07f838a",
               "host": "localhost",
-              "id": "01a28470-3a42-76a6-b278-d9f4872aff87",
+              "id": "01a28486-f487-7401-af4d-e5e82dadbdaa",
               "name": "MySQL 8.4",
               "options": {
                 "confirmDestructive": true,
@@ -136,14 +136,14 @@
                 "clientKeyPath": null,
                 "mode": "prefer"
               },
-              "updatedAt": 1797518277186,
+              "updatedAt": 1797519766663,
               "username": "root",
               "version": 1,
               "workspaceId": "personal"
             },
             "type": "connection"
           },
-          "key": "connection:01a28470-3a42-76a6-b278-d9f4872aff87"
+          "key": "connection:01a28486-f487-7401-af4d-e5e82dadbdaa"
         },
         {
           "children": [],
@@ -153,13 +153,13 @@
             "address": "localhost:63074",
             "connection": {
               "color": null,
-              "createdAt": 1797518277186,
+              "createdAt": 1797519766663,
               "database": null,
               "engine": "redis",
               "environment": "development",
-              "folderId": "01a28470-3a40-7751-a72a-1eb69521ac3a",
+              "folderId": "01a28486-f485-7592-a3f6-0195a07f838a",
               "host": "localhost",
-              "id": "01a28470-3a42-76a6-b278-d9f59d620535",
+              "id": "01a28486-f487-7401-af4d-e5e915bfc096",
               "name": "Redis 7.4",
               "options": {
                 "confirmDestructive": true,
@@ -187,14 +187,14 @@
                 "clientKeyPath": null,
                 "mode": "prefer"
               },
-              "updatedAt": 1797518277186,
+              "updatedAt": 1797519766663,
               "username": null,
               "version": 1,
               "workspaceId": "personal"
             },
             "type": "connection"
           },
-          "key": "connection:01a28470-3a42-76a6-b278-d9f59d620535"
+          "key": "connection:01a28486-f487-7401-af4d-e5e915bfc096"
         }
       ],
       "expandable": true,
@@ -203,18 +203,18 @@
         "connections": 3,
         "folder": {
           "color": null,
-          "createdAt": 1797518277184,
-          "id": "01a28470-3a40-7751-a72a-1eb69521ac3a",
+          "createdAt": 1797519766661,
+          "id": "01a28486-f485-7592-a3f6-0195a07f838a",
           "name": "Local development",
           "parentId": null,
           "sortOrder": 0,
-          "updatedAt": 1797518277184,
+          "updatedAt": 1797519766661,
           "version": 1,
           "workspaceId": "personal"
         },
         "type": "folder"
       },
-      "key": "folder:01a28470-3a40-7751-a72a-1eb69521ac3a"
+      "key": "folder:01a28486-f485-7592-a3f6-0195a07f838a"
     },
     {
       "children": [
@@ -228,13 +228,13 @@
                 "address": "localhost:33114",
                 "connection": {
                   "color": null,
-                  "createdAt": 1797518277187,
+                  "createdAt": 1797519766663,
                   "database": null,
                   "engine": "mariadb",
                   "environment": "test",
-                  "folderId": "01a28470-3a41-7068-8edb-88a41a64b1ee",
+                  "folderId": "01a28486-f485-7592-a3f6-0197749b66f4",
                   "host": "localhost",
-                  "id": "01a28470-3a43-7242-b216-d3261e7d7efa",
+                  "id": "01a28486-f487-7401-af4d-e5ec50423204",
                   "name": "Warehouse",
                   "options": {
                     "confirmDestructive": true,
@@ -262,14 +262,14 @@
                     "clientKeyPath": null,
                     "mode": "prefer"
                   },
-                  "updatedAt": 1797518277187,
+                  "updatedAt": 1797519766663,
                   "username": "root",
                   "version": 1,
                   "workspaceId": "personal"
                 },
                 "type": "connection"
               },
-              "key": "connection:01a28470-3a43-7242-b216-d3261e7d7efa"
+              "key": "connection:01a28486-f487-7401-af4d-e5ec50423204"
             }
           ],
           "expandable": true,
@@ -278,18 +278,18 @@
             "connections": 1,
             "folder": {
               "color": null,
-              "createdAt": 1797518277185,
-              "id": "01a28470-3a41-7068-8edb-88a41a64b1ee",
+              "createdAt": 1797519766661,
+              "id": "01a28486-f485-7592-a3f6-0197749b66f4",
               "name": "Reporting",
-              "parentId": "01a28470-3a41-7068-8edb-88a3b92ae065",
+              "parentId": "01a28486-f485-7592-a3f6-0196adbd8944",
               "sortOrder": 0,
-              "updatedAt": 1797518277185,
+              "updatedAt": 1797519766661,
               "version": 1,
               "workspaceId": "personal"
             },
             "type": "folder"
           },
-          "key": "folder:01a28470-3a41-7068-8edb-88a41a64b1ee"
+          "key": "folder:01a28486-f485-7592-a3f6-0197749b66f4"
         },
         {
           "children": [],
@@ -299,13 +299,13 @@
             "address": "localhost:54318",
             "connection": {
               "color": null,
-              "createdAt": 1797518277187,
+              "createdAt": 1797519766663,
               "database": "postgres",
               "engine": "postgres",
               "environment": "production",
-              "folderId": "01a28470-3a41-7068-8edb-88a3b92ae065",
+              "folderId": "01a28486-f485-7592-a3f6-0196adbd8944",
               "host": "localhost",
-              "id": "01a28470-3a43-7242-b216-d324ddab2ef3",
+              "id": "01a28486-f487-7401-af4d-e5ea8bc8d449",
               "name": "Orders",
               "options": {
                 "confirmDestructive": true,
@@ -333,14 +333,14 @@
                 "clientKeyPath": null,
                 "mode": "prefer"
               },
-              "updatedAt": 1797518277187,
+              "updatedAt": 1797519766663,
               "username": "varve",
               "version": 1,
               "workspaceId": "personal"
             },
             "type": "connection"
           },
-          "key": "connection:01a28470-3a43-7242-b216-d324ddab2ef3"
+          "key": "connection:01a28486-f487-7401-af4d-e5ea8bc8d449"
         },
         {
           "children": [],
@@ -350,13 +350,13 @@
             "address": "localhost:54318",
             "connection": {
               "color": null,
-              "createdAt": 1797518277187,
+              "createdAt": 1797519766663,
               "database": "postgres",
               "engine": "postgres",
               "environment": "staging",
-              "folderId": "01a28470-3a41-7068-8edb-88a3b92ae065",
+              "folderId": "01a28486-f485-7592-a3f6-0196adbd8944",
               "host": "localhost",
-              "id": "01a28470-3a43-7242-b216-d325a2ea26f9",
+              "id": "01a28486-f487-7401-af4d-e5ebd8045fbb",
               "name": "Orders staging",
               "options": {
                 "confirmDestructive": true,
@@ -384,14 +384,14 @@
                 "clientKeyPath": null,
                 "mode": "prefer"
               },
-              "updatedAt": 1797518277187,
+              "updatedAt": 1797519766663,
               "username": "varve",
               "version": 1,
               "workspaceId": "personal"
             },
             "type": "connection"
           },
-          "key": "connection:01a28470-3a43-7242-b216-d325a2ea26f9"
+          "key": "connection:01a28486-f487-7401-af4d-e5ebd8045fbb"
         },
         {
           "children": [],
@@ -401,21 +401,21 @@
             "attached": false,
             "query": {
               "connectionId": null,
-              "createdAt": 1797518277188,
+              "createdAt": 1797519766664,
               "database": null,
-              "folderId": "01a28470-3a41-7068-8edb-88a3b92ae065",
-              "id": "01a28470-3a44-75b7-b300-8afe74b5bdd8",
+              "folderId": "01a28486-f485-7592-a3f6-0196adbd8944",
+              "id": "01a28486-f488-7223-8186-7d005a18b0f0",
               "name": "Open orders",
               "sortOrder": 0,
               "sql": "SELECT * FROM orders WHERE status = 'open';",
               "tags": [],
-              "updatedAt": 1797518277188,
+              "updatedAt": 1797519766664,
               "version": 1,
               "workspaceId": "personal"
             },
             "type": "query"
           },
-          "key": "query:01a28470-3a44-75b7-b300-8afe74b5bdd8"
+          "key": "query:01a28486-f488-7223-8186-7d005a18b0f0"
         }
       ],
       "expandable": true,
@@ -424,18 +424,18 @@
         "connections": 3,
         "folder": {
           "color": "blue",
-          "createdAt": 1797518277185,
-          "id": "01a28470-3a41-7068-8edb-88a3b92ae065",
+          "createdAt": 1797519766661,
+          "id": "01a28486-f485-7592-a3f6-0196adbd8944",
           "name": "Webshop",
           "parentId": null,
           "sortOrder": 1,
-          "updatedAt": 1797518277185,
+          "updatedAt": 1797519766661,
           "version": 1,
           "workspaceId": "personal"
         },
         "type": "folder"
       },
-      "key": "folder:01a28470-3a41-7068-8edb-88a3b92ae065"
+      "key": "folder:01a28486-f485-7592-a3f6-0196adbd8944"
     },
     {
       "children": [],
@@ -445,13 +445,13 @@
         "address": "localhost:63180",
         "connection": {
           "color": null,
-          "createdAt": 1797518277188,
+          "createdAt": 1797519766664,
           "database": null,
           "engine": "redis",
           "environment": "staging",
           "folderId": null,
           "host": "localhost",
-          "id": "01a28470-3a44-75b7-b300-8afc7a78c44d",
+          "id": "01a28486-f488-7223-8186-7cfe63940b60",
           "name": "Sessions cache",
           "options": {
             "confirmDestructive": true,
@@ -479,14 +479,14 @@
             "clientKeyPath": null,
             "mode": "prefer"
           },
-          "updatedAt": 1797518277188,
+          "updatedAt": 1797519766664,
           "username": null,
           "version": 1,
           "workspaceId": "personal"
         },
         "type": "connection"
       },
-      "key": "connection:01a28470-3a44-75b7-b300-8afc7a78c44d"
+      "key": "connection:01a28486-f488-7223-8186-7cfe63940b60"
     },
     {
       "children": [],
@@ -496,13 +496,13 @@
         "address": "localhost:5432",
         "connection": {
           "color": null,
-          "createdAt": 1797518277194,
+          "createdAt": 1797519766670,
           "database": null,
           "engine": "postgres",
           "environment": "development",
           "folderId": null,
           "host": "localhost",
-          "id": "01a28470-3a4a-767c-8ba9-4f11f5cc9be6",
+          "id": "01a28486-f48e-75e1-baa1-0be88314c612",
           "name": "Fixture",
           "options": {
             "confirmDestructive": true,
@@ -530,14 +530,14 @@
             "clientKeyPath": null,
             "mode": "prefer"
           },
-          "updatedAt": 1797518277194,
+          "updatedAt": 1797519766670,
           "username": null,
           "version": 1,
           "workspaceId": "personal"
         },
         "type": "connection"
       },
-      "key": "connection:01a28470-3a4a-767c-8ba9-4f11f5cc9be6"
+      "key": "connection:01a28486-f48e-75e1-baa1-0be88314c612"
     },
     {
       "children": [],
@@ -546,22 +546,22 @@
       "item": {
         "attached": false,
         "query": {
-          "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
-          "createdAt": 1797518277188,
+          "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
+          "createdAt": 1797519766664,
           "database": "postgres",
           "folderId": null,
-          "id": "01a28470-3a44-75b7-b300-8afda48ec096",
+          "id": "01a28486-f488-7223-8186-7cff61de8159",
           "name": "Largest tables",
           "sortOrder": 0,
           "sql": "SELECT relname, pg_total_relation_size(oid) AS bytes\nFROM pg_class WHERE relkind = 'r'\nORDER BY bytes DESC LIMIT 20;",
           "tags": [],
-          "updatedAt": 1797518277188,
+          "updatedAt": 1797519766664,
           "version": 1,
           "workspaceId": "personal"
         },
         "type": "query"
       },
-      "key": "query:01a28470-3a44-75b7-b300-8afda48ec096"
+      "key": "query:01a28486-f488-7223-8186-7cff61de8159"
     },
     {
       "children": [],
@@ -571,23 +571,23 @@
         "attached": false,
         "query": {
           "connectionId": null,
-          "createdAt": 1797518277195,
+          "createdAt": 1797519766671,
           "database": null,
           "folderId": null,
-          "id": "01a28470-3a4b-75fa-b7af-c7ffb2ac91a2",
+          "id": "01a28486-f48f-7597-8735-7379d09a5f21",
           "name": "Fixture query",
           "sortOrder": 1,
           "sql": "SELECT 1",
           "tags": [
             "a"
           ],
-          "updatedAt": 1797518277195,
+          "updatedAt": 1797519766671,
           "version": 1,
           "workspaceId": "personal"
         },
         "type": "query"
       },
-      "key": "query:01a28470-3a4b-75fa-b7af-c7ffb2ac91a2"
+      "key": "query:01a28486-f48f-7597-8735-7379d09a5f21"
     }
   ]
 }

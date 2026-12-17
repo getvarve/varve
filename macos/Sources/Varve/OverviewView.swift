@@ -177,36 +177,35 @@ final class OverviewModel {
     }
 }
 
-/// The overview of a database or schema node, in the detail pane.
+/// The overview of where a node is, in the detail pane.
 struct OverviewScreen: View {
-    @Environment(AppModel.self) private var app
-    let node: ObjectNode
+    let target: OverviewTarget
 
     var body: some View {
-        // A new model per node: the key carries the target.
-        OverviewHost(target: OverviewTarget(node: node, engine: app.connection(node.connectionId)?.engine))
-            .id(node.key)
+        // A new model per target: the nodes of one schema share it.
+        OverviewHost(target: target)
+            .id(target)
     }
 }
 
-/// Which overview a node opens.
+/// Which overview shows a node: a PostgreSQL schema (in its database), or a MySQL or MariaDB
+/// database.
 struct OverviewTarget: Hashable {
     var connectionId: String
     var database: String?
     var choice: String?
 
-    init(node: ObjectNode, engine: Engine?) {
+    /// Nil for nodes outside any database (server objects, tools, Redis).
+    init?(node: ObjectNode, engine: Engine?) {
+        guard let engine, engine != .redis, let place = node.placeDatabase else { return nil }
         connectionId = node.connectionId
-        switch node.type {
-        case .schema:
-            database = node.database
-            choice = node.name
-        case .database where engine == .postgres:
-            database = node.name
-            choice = nil
-        default:
+        if engine == .postgres {
+            database = place
+            // A database, or a database-wide object: its default schema.
+            choice = node.placeSchema
+        } else {
             database = nil
-            choice = node.name
+            choice = place
         }
     }
 }
@@ -382,13 +381,13 @@ private struct OverviewContent: View {
             TableColumn("Kind", value: \.kindLabel)
                 .width(min: 80, ideal: 120)
             TableColumn("Rows (est.)", value: \.rowsForSort) { row in
-                Text(row.rows.map { $0.formatted() } ?? "")
+                Text(row.rows.map { ObjectFigures.rows($0) } ?? "")
                     .monospacedDigit()
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .width(min: 70, ideal: 100)
             TableColumn("Size", value: \.sizeForSort) { row in
-                Text(row.sizeText)
+                Text(row.size.map { ObjectFigures.bytes($0) } ?? "")
                     .monospacedDigit()
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }

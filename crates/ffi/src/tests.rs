@@ -563,6 +563,7 @@ fn swift_fixtures_match_the_answers() {
     // Loaded objects need a server: the nodes as the tree builds them.
     let summary = |kind: varve_catalog::ObjectKind, name: &str, schema: Option<&str>| {
         varve_catalog::ObjectSummary {
+            note: None,
             object: varve_catalog::ObjectRef {
                 kind,
                 database: Some("shop".into()),

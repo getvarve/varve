@@ -55,6 +55,7 @@ struct SidebarView: View {
             .disabled(!model.isReady)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
+            .background(.bar)
         }
     }
 
@@ -135,8 +136,8 @@ private struct SidebarRow: View {
     }
 }
 
-/// A node of a connection's objects: its name, a group's count, the database the connection
-/// opens, and the catalog's short detail.
+/// A node of a connection's objects: its name, a group's count, and its hint (the catalog's
+/// short detail with figures in the system's format, then its flags).
 private struct ObjectRow: View {
     let node: ObjectNode
 
@@ -153,25 +154,19 @@ private struct ObjectRow: View {
                         .monospacedDigit()
                 }
                 Spacer(minLength: 6)
-                if node.type == .database, node.current {
-                    Text("opens here")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .help("The database this connection opens")
-                } else if let flag = node.flag {
-                    Text(flag)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else if let detail = node.detail {
-                    Text(detail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                } else if node.type == .redisDb, let keys = node.keys, let count = UInt64(keys) {
-                    Text("\(count.formatted()) keys")
+                if node.type == .redisDb, let keys = node.keys, let count = UInt64(keys) {
+                    Text("\(ObjectFigures.rows(count)) keys")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
+                } else if let hint = node.hint() {
+                    // Cut in the middle: the end holds the flags (`not null`).
+                    Text(hint)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(hint)
                 }
             }
         } icon: {

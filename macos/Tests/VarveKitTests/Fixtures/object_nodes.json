@@ -1,15 +1,16 @@
 {
   "ok": [
     {
-      "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
+      "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
       "current": true,
-      "key": "objects:01a28470-3a42-76a6-b278-d9f3764ebb1a/db%3Ashop",
+      "key": "objects:01a28486-f486-724d-ac0b-d3ae7cbc1654/db%3Ashop",
       "name": "shop",
       "summary": {
         "comment": "Orders of the shop",
         "detail": null,
         "flags": [],
         "hasChildren": true,
+        "note": null,
         "object": {
           "database": "shop",
           "kind": "database",
@@ -27,36 +28,36 @@
     {
       "children": [
         {
-          "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
-          "key": "objects:01a28470-3a42-76a6-b278-d9f3764ebb1a/server/processes",
+          "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
+          "key": "objects:01a28486-f486-724d-ac0b-d3ae7cbc1654/server/processes",
           "name": "Processes",
           "panel": "processes",
           "type": "panel"
         },
         {
-          "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
-          "key": "objects:01a28470-3a42-76a6-b278-d9f3764ebb1a/server/variables",
+          "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
+          "key": "objects:01a28486-f486-724d-ac0b-d3ae7cbc1654/server/variables",
           "name": "Server variables",
           "panel": "variables",
           "type": "panel"
         },
         {
-          "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
-          "key": "objects:01a28470-3a42-76a6-b278-d9f3764ebb1a/server/serverStatus",
+          "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
+          "key": "objects:01a28486-f486-724d-ac0b-d3ae7cbc1654/server/serverStatus",
           "name": "Server status",
           "panel": "serverStatus",
           "type": "panel"
         },
         {
           "action": "notify",
-          "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
-          "key": "objects:01a28470-3a42-76a6-b278-d9f3764ebb1a/server/notify",
+          "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
+          "key": "objects:01a28486-f486-724d-ac0b-d3ae7cbc1654/server/notify",
           "name": "Notifications",
           "type": "action"
         }
       ],
-      "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
-      "key": "objects:01a28470-3a42-76a6-b278-d9f3764ebb1a/server",
+      "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
+      "key": "objects:01a28486-f486-724d-ac0b-d3ae7cbc1654/server",
       "name": "Server",
       "type": "section"
     }

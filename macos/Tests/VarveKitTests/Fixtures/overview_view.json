@@ -33,14 +33,15 @@
     ],
     "nodes": [
       {
-        "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
-        "key": "overview:01a28470-3a42-76a6-b278-d9f3764ebb1a:[\"table\",\"shop\",\"public\",null,\"orders\",null]",
+        "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
+        "key": "overview:01a28486-f486-724d-ac0b-d3ae7cbc1654:[\"table\",\"shop\",\"public\",null,\"orders\",null]",
         "name": "orders",
         "summary": {
           "comment": "Orders of the shop",
           "detail": null,
           "flags": [],
           "hasChildren": true,
+          "note": null,
           "object": {
             "database": "shop",
             "kind": "table",
@@ -71,6 +72,7 @@
           "detail": null,
           "flags": [],
           "hasChildren": true,
+          "note": null,
           "object": {
             "database": "shop",
             "kind": "table",
