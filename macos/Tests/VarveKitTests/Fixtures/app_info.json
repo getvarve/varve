@@ -1,0 +1,10 @@
+{
+  "ok": {
+    "capabilities": [],
+    "commands": [],
+    "dataDir": "/tmp/varve-fixture",
+    "debugBuild": true,
+    "extensions": [],
+    "version": "9.9.9"
+  }
+}

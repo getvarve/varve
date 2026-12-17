@@ -401,6 +401,33 @@ jobs:
       - name: Build Varve
         run: pnpm tauri build --debug --no-bundle
 
+  # The native macOS app (macos/): the Rust core as a static library, then
+  # the SwiftPM package and its tests (the fixture contract with Rust and the
+  # live core in a temp folder). Not part of any release yet.
+  macos-native:
+    name: macOS native (build, test)
+    needs: [rust]
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: macos-native
+      - name: Rust core
+        run: PROFILE=dev macos/scripts/build-rust.sh
+      - name: Fixtures match the Rust answers
+        run: cargo test -p varve-ffi swift_fixtures_match_the_answers
+      - name: Swift build
+        working-directory: macos
+        run: swift build --product Varve
+      - name: Swift tests
+        working-directory: macos
+        run: swift test
+
   # Upgrades from Varve Community 0.1.7 to the installers of this commit, the way users do, on
   # fresh runners: the NSIS hook (app/src-tauri/windows/hooks.nsh) and install.ps1, the MSI with
   # its pinned upgrade code, and the deb that replaces varve-community. The new installers carry

@@ -1,0 +1,358 @@
+{
+  "ok": {
+    "connections": [
+      {
+        "color": null,
+        "createdAt": 1797507247585,
+        "database": null,
+        "engine": "redis",
+        "environment": "staging",
+        "folderId": null,
+        "host": "localhost",
+        "id": "01a283c7-ede1-739a-9b41-7daa1645ba4f",
+        "name": "Sessions cache",
+        "options": {
+          "confirmDestructive": true,
+          "initSql": null,
+          "keepaliveS": null,
+          "readOnly": false,
+          "redisDb": 0,
+          "showSystemObjects": false,
+          "statementTimeoutMs": null
+        },
+        "port": 63180,
+        "savedSecrets": [],
+        "sortOrder": 0,
+        "ssh": {
+          "auth": "password",
+          "enabled": false,
+          "host": "",
+          "keyPath": null,
+          "port": 22,
+          "username": ""
+        },
+        "tls": {
+          "caPath": null,
+          "clientCertPath": null,
+          "clientKeyPath": null,
+          "mode": "prefer"
+        },
+        "updatedAt": 1797507247585,
+        "username": null,
+        "version": 1,
+        "workspaceId": "personal"
+      },
+      {
+        "color": null,
+        "createdAt": 1797507247584,
+        "database": "postgres",
+        "engine": "postgres",
+        "environment": "development",
+        "folderId": "01a283c7-eddf-74c5-a207-e3b55360392c",
+        "host": "localhost",
+        "id": "01a283c7-ede0-72be-81d0-d0cefebb62d3",
+        "name": "PostgreSQL 18",
+        "options": {
+          "confirmDestructive": true,
+          "initSql": null,
+          "keepaliveS": null,
+          "readOnly": false,
+          "redisDb": 0,
+          "showSystemObjects": false,
+          "statementTimeoutMs": null
+        },
+        "port": 54318,
+        "savedSecrets": [],
+        "sortOrder": 0,
+        "ssh": {
+          "auth": "password",
+          "enabled": false,
+          "host": "",
+          "keyPath": null,
+          "port": 22,
+          "username": ""
+        },
+        "tls": {
+          "caPath": null,
+          "clientCertPath": null,
+          "clientKeyPath": null,
+          "mode": "prefer"
+        },
+        "updatedAt": 1797507247584,
+        "username": "varve",
+        "version": 1,
+        "workspaceId": "personal"
+      },
+      {
+        "color": null,
+        "createdAt": 1797507247584,
+        "database": null,
+        "engine": "mysql",
+        "environment": "development",
+        "folderId": "01a283c7-eddf-74c5-a207-e3b55360392c",
+        "host": "localhost",
+        "id": "01a283c7-ede0-72be-81d0-d0cfb072964a",
+        "name": "MySQL 8.4",
+        "options": {
+          "confirmDestructive": true,
+          "initSql": null,
+          "keepaliveS": null,
+          "readOnly": false,
+          "redisDb": 0,
+          "showSystemObjects": false,
+          "statementTimeoutMs": null
+        },
+        "port": 33084,
+        "savedSecrets": [],
+        "sortOrder": 1,
+        "ssh": {
+          "auth": "password",
+          "enabled": false,
+          "host": "",
+          "keyPath": null,
+          "port": 22,
+          "username": ""
+        },
+        "tls": {
+          "caPath": null,
+          "clientCertPath": null,
+          "clientKeyPath": null,
+          "mode": "prefer"
+        },
+        "updatedAt": 1797507247584,
+        "username": "root",
+        "version": 1,
+        "workspaceId": "personal"
+      },
+      {
+        "color": null,
+        "createdAt": 1797507247584,
+        "database": null,
+        "engine": "redis",
+        "environment": "development",
+        "folderId": "01a283c7-eddf-74c5-a207-e3b55360392c",
+        "host": "localhost",
+        "id": "01a283c7-ede0-72be-81d0-d0d06f186042",
+        "name": "Redis 7.4",
+        "options": {
+          "confirmDestructive": true,
+          "initSql": null,
+          "keepaliveS": null,
+          "readOnly": false,
+          "redisDb": 0,
+          "showSystemObjects": false,
+          "statementTimeoutMs": null
+        },
+        "port": 63074,
+        "savedSecrets": [],
+        "sortOrder": 2,
+        "ssh": {
+          "auth": "password",
+          "enabled": false,
+          "host": "",
+          "keyPath": null,
+          "port": 22,
+          "username": ""
+        },
+        "tls": {
+          "caPath": null,
+          "clientCertPath": null,
+          "clientKeyPath": null,
+          "mode": "prefer"
+        },
+        "updatedAt": 1797507247584,
+        "username": null,
+        "version": 1,
+        "workspaceId": "personal"
+      },
+      {
+        "color": null,
+        "createdAt": 1797507247585,
+        "database": "postgres",
+        "engine": "postgres",
+        "environment": "production",
+        "folderId": "01a283c7-eddf-74c5-a207-e3b6a20218c2",
+        "host": "localhost",
+        "id": "01a283c7-ede1-739a-9b41-7da774424a85",
+        "name": "Orders",
+        "options": {
+          "confirmDestructive": true,
+          "initSql": null,
+          "keepaliveS": null,
+          "readOnly": false,
+          "redisDb": 0,
+          "showSystemObjects": false,
+          "statementTimeoutMs": null
+        },
+        "port": 54318,
+        "savedSecrets": [],
+        "sortOrder": 0,
+        "ssh": {
+          "auth": "password",
+          "enabled": false,
+          "host": "",
+          "keyPath": null,
+          "port": 22,
+          "username": ""
+        },
+        "tls": {
+          "caPath": null,
+          "clientCertPath": null,
+          "clientKeyPath": null,
+          "mode": "prefer"
+        },
+        "updatedAt": 1797507247585,
+        "username": "varve",
+        "version": 1,
+        "workspaceId": "personal"
+      },
+      {
+        "color": null,
+        "createdAt": 1797507247585,
+        "database": "postgres",
+        "engine": "postgres",
+        "environment": "staging",
+        "folderId": "01a283c7-eddf-74c5-a207-e3b6a20218c2",
+        "host": "localhost",
+        "id": "01a283c7-ede1-739a-9b41-7da8d8c55c8c",
+        "name": "Orders staging",
+        "options": {
+          "confirmDestructive": true,
+          "initSql": null,
+          "keepaliveS": null,
+          "readOnly": false,
+          "redisDb": 0,
+          "showSystemObjects": false,
+          "statementTimeoutMs": null
+        },
+        "port": 54318,
+        "savedSecrets": [],
+        "sortOrder": 1,
+        "ssh": {
+          "auth": "password",
+          "enabled": false,
+          "host": "",
+          "keyPath": null,
+          "port": 22,
+          "username": ""
+        },
+        "tls": {
+          "caPath": null,
+          "clientCertPath": null,
+          "clientKeyPath": null,
+          "mode": "prefer"
+        },
+        "updatedAt": 1797507247585,
+        "username": "varve",
+        "version": 1,
+        "workspaceId": "personal"
+      },
+      {
+        "color": null,
+        "createdAt": 1797507247585,
+        "database": null,
+        "engine": "mariadb",
+        "environment": "test",
+        "folderId": "01a283c7-eddf-74c5-a207-e3b7ab25ed35",
+        "host": "localhost",
+        "id": "01a283c7-ede1-739a-9b41-7da9b17f9da9",
+        "name": "Warehouse",
+        "options": {
+          "confirmDestructive": true,
+          "initSql": null,
+          "keepaliveS": null,
+          "readOnly": false,
+          "redisDb": 0,
+          "showSystemObjects": false,
+          "statementTimeoutMs": null
+        },
+        "port": 33114,
+        "savedSecrets": [],
+        "sortOrder": 0,
+        "ssh": {
+          "auth": "password",
+          "enabled": false,
+          "host": "",
+          "keyPath": null,
+          "port": 22,
+          "username": ""
+        },
+        "tls": {
+          "caPath": null,
+          "clientCertPath": null,
+          "clientKeyPath": null,
+          "mode": "prefer"
+        },
+        "updatedAt": 1797507247585,
+        "username": "root",
+        "version": 1,
+        "workspaceId": "personal"
+      }
+    ],
+    "folders": [
+      {
+        "color": null,
+        "createdAt": 1797507247583,
+        "id": "01a283c7-eddf-74c5-a207-e3b55360392c",
+        "name": "Local development",
+        "parentId": null,
+        "sortOrder": 0,
+        "updatedAt": 1797507247583,
+        "version": 1,
+        "workspaceId": "personal"
+      },
+      {
+        "color": "blue",
+        "createdAt": 1797507247583,
+        "id": "01a283c7-eddf-74c5-a207-e3b6a20218c2",
+        "name": "Webshop",
+        "parentId": null,
+        "sortOrder": 1,
+        "updatedAt": 1797507247583,
+        "version": 1,
+        "workspaceId": "personal"
+      },
+      {
+        "color": null,
+        "createdAt": 1797507247583,
+        "id": "01a283c7-eddf-74c5-a207-e3b7ab25ed35",
+        "name": "Reporting",
+        "parentId": "01a283c7-eddf-74c5-a207-e3b6a20218c2",
+        "sortOrder": 0,
+        "updatedAt": 1797507247583,
+        "version": 1,
+        "workspaceId": "personal"
+      }
+    ],
+    "queries": [
+      {
+        "connectionId": "01a283c7-ede0-72be-81d0-d0cefebb62d3",
+        "createdAt": 1797507247586,
+        "database": "postgres",
+        "folderId": null,
+        "id": "01a283c7-ede2-77da-ba7b-9a078ead73bc",
+        "name": "Largest tables",
+        "sortOrder": 0,
+        "sql": "SELECT relname, pg_total_relation_size(oid) AS bytes\nFROM pg_class WHERE relkind = 'r'\nORDER BY bytes DESC LIMIT 20;",
+        "tags": [],
+        "updatedAt": 1797507247586,
+        "version": 1,
+        "workspaceId": "personal"
+      },
+      {
+        "connectionId": null,
+        "createdAt": 1797507247586,
+        "database": null,
+        "folderId": "01a283c7-eddf-74c5-a207-e3b6a20218c2",
+        "id": "01a283c7-ede2-77da-ba7b-9a08c444b4d4",
+        "name": "Open orders",
+        "sortOrder": 0,
+        "sql": "SELECT * FROM orders WHERE status = 'open';",
+        "tags": [],
+        "updatedAt": 1797507247586,
+        "version": 1,
+        "workspaceId": "personal"
+      }
+    ]
+  }
+}

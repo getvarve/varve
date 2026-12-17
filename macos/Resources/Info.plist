@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleDisplayName</key>
+    <string>Varve Native Dev</string>
+    <key>CFBundleExecutable</key>
+    <string>Varve</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.getvarve.desktop.native-dev</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>Varve Native Dev</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.4.1</string>
+    <key>CFBundleVersion</key>
+    <string>0.4.1</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.developer-tools</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>26.0</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright 2026 Sherin Bloemendaal. AGPL-3.0-only.</string>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+    <!-- A development build: it refuses to start without VARVE_DATA_DIR, so it never opens the
+         app.db of the installed Varve. The release (plan phase 11) leaves this out. -->
+    <key>VarveDevelopmentBuild</key>
+    <true/>
+</dict>
+</plist>
