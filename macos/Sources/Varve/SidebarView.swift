@@ -55,7 +55,9 @@ struct SidebarView: View {
             .disabled(!model.isReady)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
-            .background(.bar)
+            // The sidebar's own ground under a hairline, as the rows above it stand on.
+            .background(SidebarGround())
+            .overlay(alignment: .top) { Divider() }
         }
     }
 
@@ -402,4 +404,17 @@ extension ObjectNode {
         default: "doc"
         }
     }
+}
+
+/// The material the sidebar itself is drawn on, for a bar that sits on the sidebar's ground.
+private struct SidebarGround: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .sidebar
+        view.blendingMode = .behindWindow
+        view.state = .followsWindowActiveState
+        return view
+    }
+
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }
