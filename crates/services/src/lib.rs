@@ -9,10 +9,14 @@
 
 pub mod activity_bridge;
 pub mod commands;
+pub mod connect_flow;
+pub mod connection_editor;
+pub mod connection_form;
 pub mod display;
 pub mod keychain_cleanup;
 pub mod m2;
 pub mod mcp;
+pub mod present;
 pub mod secret_versions;
 pub mod sessions;
 pub mod settings;

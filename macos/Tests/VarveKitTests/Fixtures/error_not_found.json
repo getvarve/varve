@@ -1,0 +1,10 @@
+{
+  "error": {
+    "kind": "notFound",
+    "message": "connection `gone` does not exist",
+    "presented": {
+      "message": "connection `gone` does not exist",
+      "title": "Not found"
+    }
+  }
+}

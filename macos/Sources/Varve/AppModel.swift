@@ -26,8 +26,18 @@ final class AppModel {
     }
     /// The name of a folder being created, while the sheet asks for it.
     var newFolder: NewFolder?
+    /// The connection editor, while it is open.
+    var editor: EditorRequest?
+    /// A connection waiting for the user to confirm its deletion.
+    var deleting: ConnectionProfile?
     /// A failure to show.
     var alert: AlertMessage?
+    /// The open sessions of the window.
+    private(set) var sessions: [SessionInfo] = []
+    /// Connections being connected right now.
+    private(set) var connecting: Set<String> = []
+    /// Shows the prompts of connects started from the sidebar and the detail pane.
+    let prompter = ConnectPrompter()
 
     var isReady: Bool { phase == .ready }
 
@@ -57,6 +67,7 @@ final class AppModel {
             self.info = try await info
             phase = .ready
             await reload()
+            await reloadSessions()
             listenForChanges()
         } catch {
             phase = .failed(error.localizedDescription)
@@ -73,6 +84,96 @@ final class AppModel {
             }
         } catch {
             alert = AlertMessage(title: "Could not load the connections", message: error.localizedDescription)
+        }
+    }
+
+    /// The folders as the editor's folder menu lists them: depth first, with their depth.
+    var folderChoices: [(id: String, name: String, depth: Int)] {
+        var out: [(id: String, name: String, depth: Int)] = []
+        func walk(_ nodes: [TreeNode], depth: Int) {
+            for node in nodes {
+                guard case .folder(_, let folder, let children) = node else { continue }
+                out.append((folder.id, folder.name, depth))
+                walk(children, depth: depth + 1)
+            }
+        }
+        walk(tree, depth: 0)
+        return out
+    }
+
+    /// The open session of `connectionId`, if there is one.
+    func session(of connectionId: String) -> SessionInfo? {
+        sessions.first { $0.connectionId == connectionId }
+    }
+
+    func beginNewConnection() {
+        editor = EditorRequest(connectionId: nil, folderId: selectedFolderId, engine: nil)
+    }
+
+    func beginEdit(_ connectionId: String) {
+        editor = EditorRequest(connectionId: connectionId)
+    }
+
+    /// Opens a session on `connection`, asking for what the keychain does not have.
+    func connect(_ connection: ConnectionProfile) async {
+        guard !connecting.contains(connection.id), session(of: connection.id) == nil else { return }
+        connecting.insert(connection.id)
+        defer { connecting.remove(connection.id) }
+        do {
+            let step = try await prompter.drive(try await Core.connect(connection.id))
+            if case .connected(let session, let warnings) = step {
+                sessions.append(session)
+                if !warnings.isEmpty {
+                    alert = AlertMessage(title: "Connected to \(connection.name)", message: warnings.joined(separator: "\n\n"))
+                }
+            }
+        } catch let error as VarveError {
+            alert = AlertMessage(title: error.title, message: error.fullMessage)
+        } catch {
+            alert = AlertMessage(title: "Could not connect", message: error.localizedDescription)
+        }
+    }
+
+    /// Closes the session of `connectionId`.
+    func disconnect(_ connectionId: String) async {
+        guard let session = session(of: connectionId) else { return }
+        do {
+            try await Core.closeSession(session.id)
+        } catch let error as VarveError where error.kind == .session {
+            // Already closed on the core's side.
+        } catch {
+            alert = AlertMessage(title: "Could not disconnect", message: error.localizedDescription)
+            return
+        }
+        sessions.removeAll { $0.id == session.id }
+    }
+
+    func duplicate(_ connectionId: String) async {
+        do {
+            let copy = try await Core.duplicateConnection(connectionId)
+            await reload()
+            selection = "connection:\(copy.id)"
+        } catch {
+            alert = AlertMessage(title: "Could not duplicate the connection", message: error.localizedDescription)
+        }
+    }
+
+    /// Deletes the connection the user confirmed; its sessions close with it.
+    func delete(_ connection: ConnectionProfile) async {
+        deleting = nil
+        do {
+            try await Core.deleteConnection(connection.id)
+            sessions.removeAll { $0.connectionId == connection.id }
+            await reload()
+        } catch {
+            alert = AlertMessage(title: "Could not delete the connection", message: error.localizedDescription)
+        }
+    }
+
+    /// Reads the open sessions from the core again.
+    func reloadSessions() async {
+        if let open = try? await Core.sessions() {
+            sessions = open
         }
     }
 

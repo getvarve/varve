@@ -1,0 +1,90 @@
+{
+  "ok": {
+    "form": {
+      "color": "",
+      "database": "",
+      "engine": "redis",
+      "environment": "staging",
+      "folderId": "",
+      "host": "localhost",
+      "name": "Sessions cache",
+      "options": {
+        "confirmDestructive": true,
+        "initSql": "",
+        "keepaliveS": "",
+        "readOnly": false,
+        "redisDb": "0",
+        "showSystemObjects": false,
+        "statementTimeoutMs": ""
+      },
+      "password": "",
+      "port": "63180",
+      "savePassword": true,
+      "ssh": {
+        "auth": "password",
+        "enabled": false,
+        "host": "",
+        "keyPath": "",
+        "port": "22",
+        "saveSecret": true,
+        "secret": "",
+        "username": ""
+      },
+      "tls": {
+        "caPath": "",
+        "clientCertPath": "",
+        "clientKeyPath": "",
+        "mode": "prefer",
+        "passphrase": "",
+        "savePassphrase": true
+      },
+      "username": ""
+    },
+    "profile": {
+      "color": null,
+      "createdAt": 1797510011226,
+      "database": null,
+      "engine": "redis",
+      "environment": "staging",
+      "folderId": null,
+      "host": "localhost",
+      "id": "01a283f2-195a-7550-9ec0-525556b35b75",
+      "name": "Sessions cache",
+      "options": {
+        "confirmDestructive": true,
+        "initSql": null,
+        "keepaliveS": null,
+        "readOnly": false,
+        "redisDb": 0,
+        "showSystemObjects": false,
+        "statementTimeoutMs": null
+      },
+      "port": 63180,
+      "savedSecrets": [],
+      "sortOrder": 0,
+      "ssh": {
+        "auth": "password",
+        "enabled": false,
+        "host": "",
+        "keyPath": null,
+        "port": 22,
+        "username": ""
+      },
+      "tls": {
+        "caPath": null,
+        "clientCertPath": null,
+        "clientKeyPath": null,
+        "mode": "prefer"
+      },
+      "updatedAt": 1797510011226,
+      "username": null,
+      "version": 1,
+      "workspaceId": "personal"
+    },
+    "required": [
+      "name",
+      "host",
+      "options.redisDb"
+    ]
+  }
+}

@@ -10,7 +10,8 @@
 //!
 //! Answers are `{"ok": ...}` or `{"error": ...}`. An error is the services'
 //! own [`CmdError`] as the Vue UI gets it (`{"kind": "invalid", "message":
-//! ...}` and so on), or a [`Failure`] of this crate.
+//! ...}` and so on) with what to show for it under `presented` (`{"title",
+//! "message", "code"?, "detail"?, "hint"?}`), or a [`Failure`] of this crate.
 
 // The services return their large `CmdError` as it is (its shape is the
 // contract with every interface); `CallError` boxes it once it reaches this
@@ -31,6 +32,8 @@ use tokio_util::sync::CancellationToken;
 use varve_extension::{ExtensionHost, ExtensionInfo};
 use varve_secrets::{MemoryStore, SecretStore};
 use varve_services::commands::{CmdError, Services, run_blocking};
+use varve_services::connect_flow::TypedSecretVault;
+use varve_services::connection_editor::ConnectFlows;
 use varve_services::mcp::{McpHost, RECORDS_CHANGED_EVENT, SETTINGS_CHANGED_EVENT};
 use varve_services::workspace_tree::{build_tree, filter_tree};
 
@@ -79,7 +82,12 @@ impl From<Failure> for CallError {
 impl CallError {
     fn to_json(&self) -> Value {
         let encoded = match self {
-            Self::Services(error) => serde_json::to_value(error.as_ref()),
+            // With the words every interface shows for it (`presented`).
+            Self::Services(error) => serde_json::to_value(error.as_ref()).and_then(|mut value| {
+                value["presented"] =
+                    serde_json::to_value(varve_services::present::present_error(error))?;
+                Ok(value)
+            }),
             Self::Failure(failure) => serde_json::to_value(failure),
         };
         encoded.unwrap_or_else(|e| json!({ "kind": "internal", "message": e.to_string() }))
@@ -192,6 +200,10 @@ pub struct Core {
     pub app_version: String,
     /// Where events go.
     pub events: Arc<Events>,
+    /// Secrets typed without "Save in keychain", for this app run only.
+    pub vault: Arc<TypedSecretVault>,
+    /// Connects waiting for the user to answer a prompt.
+    pub flows: ConnectFlows,
     runtime: tokio::runtime::Runtime,
     calls: Mutex<HashMap<u64, CancellationToken>>,
     next_call: AtomicU64,
@@ -240,6 +252,8 @@ impl Core {
             data_dir,
             app_version: config.app_version,
             events,
+            vault: Arc::new(TypedSecretVault::default()),
+            flows: ConnectFlows::default(),
             runtime,
             calls: Mutex::new(HashMap::new()),
             next_call: AtomicU64::new(1),
@@ -307,6 +321,25 @@ pub const METHODS: &[&str] = &[
     "create_folder",
     "workspace_tree",
     "display_info",
+    "connection_form_new",
+    "connection_form_load",
+    "connection_form_check",
+    "connection_form_switch_engine",
+    "connection_form_save",
+    "connection_form_test",
+    "connect_start",
+    "connect_answer",
+    "connect_cancel",
+    "update_folder",
+    "move_folder",
+    "folder_contents",
+    "delete_folder",
+    "move_connection",
+    "duplicate_connection",
+    "delete_connection",
+    "forget_secret",
+    "close_session",
+    "busy_sessions",
 ];
 
 /// What `app_info` answers: the Tauri app's `AppInfo` without its window
@@ -347,6 +380,12 @@ struct CreateFolderRequest {
 #[serde(deny_unknown_fields)]
 struct NoArguments {}
 
+/// Decodes a request that has fields of its own (no default).
+pub(crate) fn decode_required<T: DeserializeOwned>(request: &str) -> Result<T, CallError> {
+    serde_json::from_str(request.trim())
+        .map_err(|e| Failure::new("badRequest", e.to_string()).into())
+}
+
 fn decode<T: DeserializeOwned + Default>(request: &str) -> Result<T, CallError> {
     let trimmed = request.trim();
     if trimmed.is_empty() || trimmed == "null" {
@@ -355,11 +394,11 @@ fn decode<T: DeserializeOwned + Default>(request: &str) -> Result<T, CallError> 
     serde_json::from_str(trimmed).map_err(|e| Failure::new("badRequest", e.to_string()).into())
 }
 
-fn encode(value: impl Serialize) -> Result<Value, CallError> {
+pub(crate) fn encode(value: impl Serialize) -> Result<Value, CallError> {
     serde_json::to_value(value).map_err(|e| Failure::new("internal", e.to_string()).into())
 }
 
-async fn blocking<T, F>(core: &Arc<Core>, work: F) -> Result<Value, CallError>
+pub(crate) async fn blocking<T, F>(core: &Arc<Core>, work: F) -> Result<Value, CallError>
 where
     T: Serialize + Send + 'static,
     F: FnOnce(&Services) -> Result<T, CmdError> + Send + 'static,
@@ -434,8 +473,12 @@ pub async fn dispatch(core: &Arc<Core>, method: &str, request: &str) -> Result<V
             encode(json!({
                 "engines": varve_services::display::engines(),
                 "environments": varve_services::display::environments(),
+                "tlsModes": varve_services::display::tls_modes(),
             }))
         }
-        other => Err(Failure::new("unknownMethod", format!("no method {other:?}")).into()),
+        other => match crate::connections::dispatch(core, other, request).await {
+            Some(result) => result,
+            None => Err(Failure::new("unknownMethod", format!("no method {other:?}")).into()),
+        },
     }
 }

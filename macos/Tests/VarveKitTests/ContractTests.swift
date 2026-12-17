@@ -64,6 +64,75 @@ import Testing
         #expect(display.environment(.production)?.tag == "Prod")
         let info = try Core.decode(fixture("app_info"), as: AppInfo.self)
         #expect(!info.version.isEmpty)
+        #expect(display.tlsMode(.verifyCA)?.label == "verify-ca")
+        #expect(display.tlsModes.count == TLSMode.allCases.count)
+    }
+
+    @Test func readsTheEditorForms() throws {
+        let new = try Core.decode(fixture("connection_form_new"), as: EditorForm.self)
+        #expect(new.form.engine == .postgres)
+        #expect(new.form.host == "localhost")
+        #expect(new.form.savePassword)
+        #expect(new.form.ssh.auth == .password)
+        #expect(new.profile == nil)
+        #expect(new.required.contains("name"))
+
+        let loaded = try Core.decode(fixture("connection_form_load"), as: EditorForm.self)
+        let profile = try #require(loaded.profile)
+        #expect(loaded.form.name == profile.name)
+        #expect(loaded.form.password.isEmpty)
+
+        let check = try Core.decode(fixture("connection_form_check"), as: FormCheck.self)
+        #expect(check.issues.isEmpty)
+        #expect(check.testKey?.count == 64)
+    }
+
+    @Test func readsASaveOutcome() throws {
+        guard case .saved(let profile, let warning) = try Core.decode(fixture("connection_form_save"), as: SaveOutcome.self)
+        else {
+            Issue.record("not saved")
+            return
+        }
+        #expect(profile.name == "Fixture")
+        #expect(profile.savedSecrets.isEmpty)
+        #expect(profile.tls.mode == .prefer)
+        #expect(warning == nil)
+    }
+
+    @Test func readsTheConnectPrompts() throws {
+        guard case .askSecret(let request) = try Core.decode(fixture("connect_ask_secret"), as: ConnectStep.self)
+        else {
+            Issue.record("no secret prompt")
+            return
+        }
+        #expect(request.flowId == 3)
+        #expect(request.secret == .dbPassword)
+        #expect(request.reason?.isEmpty == false)
+        #expect(request.connectionName == "Orders")
+        #expect(request.engine == .postgres)
+        #expect(request.details.first?.label == "Server")
+
+        guard case .trustHostKey(let keyFlow, let code, let fingerprints, let server) = try Core.decode(
+            fixture("connect_trust_host_key"), as: ConnectStep.self)
+        else {
+            Issue.record("no host key prompt")
+            return
+        }
+        #expect(keyFlow == 4)
+        #expect(code == "host_key_unknown")
+        #expect(fingerprints.count == 1)
+        #expect(server == "bastion.example.com:22")
+    }
+
+    @Test func aServicesErrorCarriesItsTitle() throws {
+        do {
+            _ = try Core.decode(fixture("error_not_found"), as: ConnectStep.self)
+            Issue.record("no error")
+        } catch let error as VarveError {
+            #expect(error.kind == .notFound)
+            #expect(error.title == "Not found")
+            #expect(error.fullMessage == error.message)
+        }
     }
 }
 
@@ -113,6 +182,21 @@ import Testing
             _ = try Core.decode(#"{"ok":{"unexpected":true}}"#, as: Folder.self)
         } catch let error as VarveError {
             #expect(error.kind == .internal)
+        }
+    }
+
+    @Test func theServerDetailAndHintGoUnderTheMessage() throws {
+        let text = #"""
+            {"error":{"kind":"session","error":{"kind":"driver","error":{"kind":"auth","message":"m"}},
+            "presented":{"title":"Authentication failed","message":"m","code":"28P01","hint":"Check it."}}}
+            """#
+        do {
+            _ = try Core.decode(text, as: Folder.self)
+            Issue.record("no error")
+        } catch let error as VarveError {
+            #expect(error.title == "Authentication failed")
+            #expect(error.code == "28P01")
+            #expect(error.fullMessage == "m\n\nHint: Check it.")
         }
     }
 

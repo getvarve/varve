@@ -1,0 +1,47 @@
+{
+  "ok": {
+    "outcome": "saved",
+    "profile": {
+      "color": null,
+      "createdAt": 1797510011232,
+      "database": null,
+      "engine": "postgres",
+      "environment": "development",
+      "folderId": null,
+      "host": "localhost",
+      "id": "01a283f2-1960-754a-8336-67e4d1c18608",
+      "name": "Fixture",
+      "options": {
+        "confirmDestructive": true,
+        "initSql": null,
+        "keepaliveS": null,
+        "readOnly": false,
+        "redisDb": 0,
+        "showSystemObjects": false,
+        "statementTimeoutMs": null
+      },
+      "port": 5432,
+      "savedSecrets": [],
+      "sortOrder": 1,
+      "ssh": {
+        "auth": "password",
+        "enabled": false,
+        "host": "",
+        "keyPath": null,
+        "port": 22,
+        "username": ""
+      },
+      "tls": {
+        "caPath": null,
+        "clientCertPath": null,
+        "clientKeyPath": null,
+        "mode": "prefer"
+      },
+      "updatedAt": 1797510011232,
+      "username": null,
+      "version": 1,
+      "workspaceId": "personal"
+    },
+    "warning": null
+  }
+}

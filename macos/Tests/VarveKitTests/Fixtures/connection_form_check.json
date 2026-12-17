@@ -1,0 +1,10 @@
+{
+  "ok": {
+    "issues": [],
+    "required": [
+      "name",
+      "host"
+    ],
+    "testKey": "3890e52515195f69d783b38c765d2c36c87d850a7ab3365480f7363e40cd491b"
+  }
+}

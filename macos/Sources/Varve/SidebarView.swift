@@ -20,6 +20,7 @@ struct SidebarView: View {
                     OutlineGroup(model.shownTree, children: \.children) { node in
                         SidebarRow(node: node)
                             .tag(node.key)
+                            .contextMenu { SidebarMenu(node: node) }
                     }
                 }
             }
@@ -59,9 +60,21 @@ private struct SidebarRow: View {
             Label(folder.name, systemImage: node.symbol)
                 .badge(connectionCount(in: node))
         case .connection(_, let connection, let address, _):
-            Label(connection.name, systemImage: node.symbol)
-                .badge(environmentBadge(connection.environment))
-                .help("\(model.display?.engine(connection.engine)?.name ?? connection.engine.rawValue), \(address)")
+            Label {
+                HStack(spacing: 5) {
+                    Text(connection.name)
+                    if model.session(of: connection.id) != nil {
+                        Circle()
+                            .fill(.green)
+                            .frame(width: 6, height: 6)
+                            .accessibilityLabel("Connected")
+                    }
+                }
+            } icon: {
+                Image(systemName: node.symbol)
+            }
+            .badge(environmentBadge(connection.environment))
+            .help("\(model.display?.engine(connection.engine)?.name ?? connection.engine.rawValue), \(address)")
         case .query(_, let query, _):
             Label(query.name, systemImage: node.symbol)
         }
@@ -82,6 +95,40 @@ private struct SidebarRow: View {
     private func environmentBadge(_ environment: ConnectionEnvironment) -> Text {
         let word = model.display?.environment(environment)?.tag ?? environment.rawValue.capitalized
         return Text(word).foregroundStyle(environment.tint)
+    }
+}
+
+/// The actions of a row's context menu.
+private struct SidebarMenu: View {
+    @Environment(AppModel.self) private var model
+    let node: TreeNode
+
+    var body: some View {
+        switch node {
+        case .connection(_, let connection, _, _):
+            if model.session(of: connection.id) != nil {
+                Button("Disconnect") { Task { await model.disconnect(connection.id) } }
+            } else {
+                Button("Connect") { Task { await model.connect(connection) } }
+                    .disabled(model.connecting.contains(connection.id))
+            }
+            Divider()
+            Button("Edit…") { model.beginEdit(connection.id) }
+            Button("Duplicate") { Task { await model.duplicate(connection.id) } }
+            Divider()
+            Button("Delete…", role: .destructive) { model.deleting = connection }
+        case .folder:
+            Button("New connection…") {
+                model.selection = node.key
+                model.beginNewConnection()
+            }
+            Button("New folder…") {
+                model.selection = node.key
+                model.beginNewFolder()
+            }
+        case .query:
+            EmptyView()
+        }
     }
 }
 
