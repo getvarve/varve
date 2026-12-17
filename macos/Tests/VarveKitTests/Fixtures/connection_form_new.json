@@ -1,0 +1,48 @@
+{
+  "ok": {
+    "form": {
+      "color": "",
+      "database": "",
+      "engine": "postgres",
+      "environment": "development",
+      "folderId": "",
+      "host": "localhost",
+      "name": "",
+      "options": {
+        "confirmDestructive": true,
+        "initSql": "",
+        "keepaliveS": "",
+        "readOnly": false,
+        "redisDb": "0",
+        "showSystemObjects": false,
+        "statementTimeoutMs": ""
+      },
+      "password": "",
+      "port": "",
+      "savePassword": true,
+      "ssh": {
+        "auth": "password",
+        "enabled": false,
+        "host": "",
+        "keyPath": "",
+        "port": "22",
+        "saveSecret": true,
+        "secret": "",
+        "username": ""
+      },
+      "tls": {
+        "caPath": "",
+        "clientCertPath": "",
+        "clientKeyPath": "",
+        "mode": "prefer",
+        "passphrase": "",
+        "savePassphrase": true
+      },
+      "username": ""
+    },
+    "required": [
+      "name",
+      "host"
+    ]
+  }
+}

@@ -39,15 +39,29 @@ public struct VarveError: Error, Sendable, Equatable, Decodable, LocalizedError 
     }
 
     public var kind: Kind
+    /// A few words for an alert's title (`Authentication failed`), from the core's `presented`.
+    public var title: String
     /// The core's description, in English.
     public var message: String
+    /// The server's error code (`28P01`) or the tunnel's (`host_key_unknown`).
+    public var code: String?
+    /// The server's detail line.
+    public var detail: String?
+    /// The server's hint.
+    public var hint: String?
     /// The whole error as the core sent it.
     public var details: Data
 
-    public init(kind: Kind, message: String) {
+    public init(kind: Kind, message: String, title: String = "Something went wrong") {
         self.kind = kind
+        self.title = title
         self.message = message
         self.details = Data()
+    }
+
+    /// The message with the server's detail and hint under it, for an alert.
+    public var fullMessage: String {
+        [message, detail, hint.map { "Hint: \($0)" }].compactMap(\.self).joined(separator: "\n\n")
     }
 
     public var errorDescription: String? { message }
@@ -64,6 +78,16 @@ public struct VarveError: Error, Sendable, Equatable, Decodable, LocalizedError 
         var error: Nested?
         /// `secretRequired` names the secret.
         var secret: String?
+        /// What every interface shows for a services error.
+        var presented: Presented?
+    }
+
+    private struct Presented: Decodable {
+        var title: String
+        var message: String
+        var code: String?
+        var detail: String?
+        var hint: String?
     }
 
     private struct Nested: Decodable {
@@ -74,11 +98,16 @@ public struct VarveError: Error, Sendable, Equatable, Decodable, LocalizedError 
     public init(from decoder: any Decoder) throws {
         let fields = try Fields(from: decoder)
         kind = Kind(raw: fields.kind)
-        message = fields.message
+        title = fields.presented?.title ?? "Something went wrong"
+        message = fields.presented?.message
+            ?? fields.message
             ?? fields.error?.message
             ?? fields.secret.map { "A \($0.replacingOccurrences(of: "_", with: " ")) is needed." }
             ?? fields.error?.kind
             ?? fields.kind
+        code = fields.presented?.code
+        detail = fields.presented?.detail
+        hint = fields.presented?.hint
         let raw = try decoder.singleValueContainer().decode(JSONValue.self)
         details = (try? JSONEncoder().encode(raw)) ?? Data()
     }

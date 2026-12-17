@@ -1,0 +1,11 @@
+{
+  "ok": {
+    "code": "host_key_unknown",
+    "fingerprints": [
+      "SHA256:Zm9vYmFy"
+    ],
+    "flowId": 4,
+    "server": "bastion.example.com:22",
+    "state": "trustHostKey"
+  }
+}

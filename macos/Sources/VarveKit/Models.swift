@@ -2,8 +2,8 @@ import Foundation
 
 // The services' types as the app reads them. Keys are the camelCase names serde writes
 // (crates/records/src/model.rs, crates/services/src/workspace_tree.rs, display.rs). Fields the
-// app does not use yet are left out; Decodable ignores them. The connection editor (plan phase 2)
-// adds the rest of a profile.
+// app does not use yet are left out; Decodable ignores them. The editor works on its own form
+// (ConnectionEditing.swift), so a profile here holds what the app shows.
 
 /// A database engine (`Engine` in crates/core).
 public enum Engine: String, Codable, Sendable, CaseIterable {
@@ -39,18 +39,32 @@ public struct ConnectionProfile: Codable, Sendable, Identifiable, Hashable {
     public var database: String?
     public var username: String?
     public var environment: ConnectionEnvironment
+    public var tls: TLSSettings
     public var ssh: SSHSettings
     public var options: ConnectionOptions
+    /// The secrets saved in the keychain for this profile.
+    public var savedSecrets: [SecretKind]
+    /// Goes up with every stored edit.
+    public var version: Int64
+
+    public struct TLSSettings: Codable, Sendable, Hashable {
+        public var mode: TLSMode
+        public var clientKeyPath: String?
+    }
 
     public struct SSHSettings: Codable, Sendable, Hashable {
         public var enabled: Bool
         public var host: String
         public var port: UInt16
+        public var username: String
+        public var auth: SSHAuth
+        public var keyPath: String?
     }
 
     public struct ConnectionOptions: Codable, Sendable, Hashable {
         public var readOnly: Bool
         public var confirmDestructive: Bool
+        public var redisDb: UInt16
     }
 }
 
@@ -153,6 +167,18 @@ public struct AppInfo: Decodable, Sendable {
 public struct DisplayInfo: Decodable, Sendable {
     public var engines: [EngineInfo]
     public var environments: [EnvironmentInfo]
+    public var tlsModes: [TLSModeInfo]
+
+    public struct TLSModeInfo: Decodable, Sendable, Hashable {
+        public var mode: TLSMode
+        /// As PostgreSQL writes it: `verify-ca`.
+        public var label: String
+        public var help: String
+    }
+
+    public func tlsMode(_ mode: TLSMode) -> TLSModeInfo? {
+        tlsModes.first { $0.mode == mode }
+    }
 
     public struct EngineInfo: Decodable, Sendable, Hashable {
         public var engine: Engine
@@ -160,6 +186,8 @@ public struct DisplayInfo: Decodable, Sendable {
         public var code: String
         public var name: String
         public var versions: String
+        /// Used when a profile names no port.
+        public var defaultPort: UInt16
     }
 
     public struct EnvironmentInfo: Decodable, Sendable, Hashable {

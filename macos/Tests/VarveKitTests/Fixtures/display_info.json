@@ -3,24 +3,28 @@
     "engines": [
       {
         "code": "PG",
+        "defaultPort": 5432,
         "engine": "postgres",
         "name": "PostgreSQL",
         "versions": "13 and later"
       },
       {
         "code": "MY",
+        "defaultPort": 3306,
         "engine": "mysql",
         "name": "MySQL",
         "versions": "8.0 and later"
       },
       {
         "code": "MA",
+        "defaultPort": 3306,
         "engine": "mariadb",
         "name": "MariaDB",
         "versions": "10.6 and later"
       },
       {
         "code": "RD",
+        "defaultPort": 6379,
         "engine": "redis",
         "name": "Redis",
         "versions": "6.2 and later"
@@ -54,6 +58,33 @@
         "label": "Production",
         "short": "Production",
         "tag": "Prod"
+      }
+    ],
+    "tlsModes": [
+      {
+        "help": "No encryption. Only for local servers or trusted networks.",
+        "label": "disable",
+        "mode": "disable"
+      },
+      {
+        "help": "Uses TLS when the server offers it and falls back to an unencrypted connection otherwise. For Redis, connects without TLS when the port answers plain Redis and with TLS otherwise; for a Redis endpoint that accepts both, choose require so the password is never sent unencrypted.",
+        "label": "prefer",
+        "mode": "prefer"
+      },
+      {
+        "help": "Always encrypts, but does not verify the server certificate.",
+        "label": "require",
+        "mode": "require"
+      },
+      {
+        "help": "Encrypts and verifies the server certificate against the CA certificate below.",
+        "label": "verify-ca",
+        "mode": "verify_ca"
+      },
+      {
+        "help": "Encrypts, verifies the certificate against the CA and checks that it was issued for this host name. Recommended for production.",
+        "label": "verify-full",
+        "mode": "verify_full"
       }
     ]
   }

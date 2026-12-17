@@ -25,7 +25,10 @@ struct VarveCommands: Commands {
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
-            Button("New folder") { model.beginNewFolder() }
+            Button("New connection…") { model.beginNewConnection() }
+                .keyboardShortcut("n")
+                .disabled(!model.isReady)
+            Button("New folder…") { model.beginNewFolder() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(!model.isReady)
         }

@@ -15,6 +15,21 @@ struct ContentView: View {
         .sheet(item: $model.newFolder) { request in
             NewFolderSheet(request: request)
         }
+        .sheet(item: $model.editor) { request in
+            ConnectionEditorView(request: request)
+        }
+        .connectPrompts(model.prompter)
+        .confirmationDialog(
+            "Delete connection “\(model.deleting?.name ?? "")”?",
+            isPresented: Binding(get: { model.deleting != nil }, set: { if !$0 { model.deleting = nil } }),
+            presenting: model.deleting
+        ) { connection in
+            Button("Delete connection", role: .destructive) {
+                Task { await model.delete(connection) }
+            }
+        } message: { _ in
+            Text("The connection profile and its keychain entries on this device are removed. Saved queries attached to it stay in their folders. Open tabs of this connection close.")
+        }
         .alert(item: $model.alert) { alert in
             Alert(title: Text(alert.title), message: Text(alert.message))
         }
@@ -47,11 +62,13 @@ private struct DetailView: View {
                     QueryDetail(query: query)
                 }
             } else if model.isEmpty {
-                ContentUnavailableView(
-                    "No connections yet",
-                    systemImage: "cylinder.split.1x2",
-                    description: Text("Connections and saved queries you create appear in the sidebar, in folders you choose.")
-                )
+                ContentUnavailableView {
+                    Label("No connections yet", systemImage: "cylinder.split.1x2")
+                } description: {
+                    Text("Connections and saved queries you create appear in the sidebar, in folders you choose.")
+                } actions: {
+                    Button("New connection…") { model.beginNewConnection() }
+                }
             } else {
                 ContentUnavailableView("Nothing selected", systemImage: "sidebar.left")
             }
@@ -108,7 +125,7 @@ private struct FolderDetail: View {
     }
 }
 
-/// A connection profile: its settings, read-only.
+/// A connection profile: whether it is connected, and its settings.
 private struct ConnectionDetail: View {
     @Environment(AppModel.self) private var model
     let connection: ConnectionProfile
@@ -116,6 +133,26 @@ private struct ConnectionDetail: View {
 
     var body: some View {
         Form {
+            Section {
+                LabeledContent("Status") {
+                    if let session = model.session(of: connection.id) {
+                        HStack(spacing: 6) {
+                            Label("Connected", systemImage: "circle.fill")
+                                .foregroundStyle(.green)
+                            Text("\(model.display?.engine(session.server.engine)?.name ?? session.server.engine.rawValue) \(session.server.version)")
+                                .monospaced()
+                        }
+                    } else if model.connecting.contains(connection.id) {
+                        HStack(spacing: 6) {
+                            ProgressView().controlSize(.small)
+                            Text("Connecting…")
+                        }
+                    } else {
+                        Text("Not connected")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
             Section {
                 LabeledContent("Engine", value: model.display?.engine(connection.engine)?.name ?? connection.engine.rawValue)
                 LabeledContent("Address") {
@@ -142,6 +179,24 @@ private struct ConnectionDetail: View {
         }
         .formStyle(.grouped)
         .navigationTitle(connection.name)
+        .toolbar {
+            ToolbarItemGroup {
+                Button("Edit", systemImage: "pencil") { model.beginEdit(connection.id) }
+                    .help("Edit the connection")
+                if model.session(of: connection.id) != nil {
+                    Button("Disconnect", systemImage: "bolt.slash") {
+                        Task { await model.disconnect(connection.id) }
+                    }
+                    .help("Close the connection's session")
+                } else {
+                    Button("Connect", systemImage: "bolt") {
+                        Task { await model.connect(connection) }
+                    }
+                    .help("Open a session on the server")
+                    .disabled(model.connecting.contains(connection.id))
+                }
+            }
+        }
     }
 }
 
@@ -172,6 +227,13 @@ private struct NewFolderSheet: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            SheetTitle("New folder")
+            form
+        }
+    }
+
+    private var form: some View {
         Form {
             TextField("Name", text: $request.name)
             if let problem = model.newFolder?.problem {
