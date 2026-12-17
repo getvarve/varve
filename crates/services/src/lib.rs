@@ -22,6 +22,7 @@ pub mod query_view;
 pub mod secret_versions;
 pub mod sessions;
 pub mod settings;
+pub mod sql_syntax;
 pub mod tunnels;
 pub mod workspace_tree;
 
