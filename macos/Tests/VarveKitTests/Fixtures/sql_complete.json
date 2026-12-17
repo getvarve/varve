@@ -1,0 +1,30 @@
+{
+  "ok": {
+    "completion": {
+      "from": 9,
+      "to": 11,
+      "words": [
+        "FREE",
+        "FROM",
+        "FOUND_ROWS",
+        "USE_FRM",
+        "AFTER",
+        "BEFORE",
+        "CURRENT_DEFAULT_TRANSFORM_GROUP",
+        "CURRENT_TRANSFORM_GROUP_FOR_TYPE",
+        "DEFERRABLE",
+        "DEFERRED",
+        "FIRST",
+        "FOR",
+        "FORCE",
+        "FOREIGN",
+        "MASTER_SSL_VERIFY_SERVER_CERT",
+        "REFERENCES",
+        "REFERENCING",
+        "ROW_FORMAT",
+        "SQL_BUFFER_RESULT",
+        "SQL_CALC_FOUND_ROWS"
+      ]
+    }
+  }
+}

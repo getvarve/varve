@@ -125,8 +125,44 @@ private struct FolderDetail: View {
     }
 }
 
-/// A connection profile: whether it is connected, and its settings.
+/// A connection: its query editor, with its settings in a popover.
 private struct ConnectionDetail: View {
+    @Environment(AppModel.self) private var model
+    let connection: ConnectionProfile
+    let address: String
+    @State private var showsInfo = false
+
+    var body: some View {
+        QueryEditorView(model: model.editor(forConnection: connection), title: connection.name)
+            .id(connection.id)
+            .toolbar {
+                ToolbarItemGroup(placement: .navigation) {
+                    Button("Connection info", systemImage: "info.circle") { showsInfo.toggle() }
+                        .help("The connection's settings")
+                        .popover(isPresented: $showsInfo, arrowEdge: .bottom) {
+                            ConnectionInfo(connection: connection, address: address)
+                        }
+                    Button("Edit", systemImage: "pencil") { model.beginEdit(connection.id) }
+                        .help("Edit the connection")
+                    if model.session(of: connection.id) != nil {
+                        Button("Disconnect", systemImage: "bolt.slash") {
+                            Task { await model.disconnect(connection.id) }
+                        }
+                        .help("Close the connection's session")
+                    } else {
+                        Button("Connect", systemImage: "bolt") {
+                            Task { await model.connect(connection) }
+                        }
+                        .help("Open a session on the server")
+                        .disabled(model.connecting.contains(connection.id))
+                    }
+                }
+            }
+    }
+}
+
+/// A connection's settings and whether it is connected.
+private struct ConnectionInfo: View {
     @Environment(AppModel.self) private var model
     let connection: ConnectionProfile
     let address: String
@@ -178,41 +214,19 @@ private struct ConnectionDetail: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle(connection.name)
-        .toolbar {
-            ToolbarItemGroup {
-                Button("Edit", systemImage: "pencil") { model.beginEdit(connection.id) }
-                    .help("Edit the connection")
-                if model.session(of: connection.id) != nil {
-                    Button("Disconnect", systemImage: "bolt.slash") {
-                        Task { await model.disconnect(connection.id) }
-                    }
-                    .help("Close the connection's session")
-                } else {
-                    Button("Connect", systemImage: "bolt") {
-                        Task { await model.connect(connection) }
-                    }
-                    .help("Open a session on the server")
-                    .disabled(model.connecting.contains(connection.id))
-                }
-            }
-        }
+        .frame(width: 380)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// A saved query: its text, read-only.
+/// A saved query, in its own editor.
 private struct QueryDetail: View {
+    @Environment(AppModel.self) private var model
     let query: SavedQuery
 
     var body: some View {
-        ScrollView {
-            Text(query.sql)
-                .font(.body.monospaced())
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
-        }
-        .navigationTitle(query.name)
+        QueryEditorView(model: model.editor(forQuery: query), title: query.name)
+            .id(query.id)
     }
 }
 

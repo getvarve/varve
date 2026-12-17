@@ -32,7 +32,8 @@ pub const WINDOW_ONLY: &[&str] = &[
 /// Tauri commands whose work a native method does in another shape, with
 /// that method. The editor sends its whole form and the services run the
 /// steps the Vue UI ran one command at a time; a connect answers prompts
-/// through a flow instead of being called again with the typed secrets.
+/// through a flow instead of being called again with the typed secrets. A
+/// run keeps its output in the core, which writes and records exports.
 pub const REPLACED: &[(&str, &str)] = &[
     ("create_connection", "connection_form_save"),
     ("update_connection", "connection_form_save"),
@@ -40,6 +41,11 @@ pub const REPLACED: &[(&str, &str)] = &[
     ("test_connection", "connection_form_test"),
     ("open_session", "connect_start"),
     ("trust_ssh_host_key", "connect_answer"),
+    ("create_query", "saved_query_save"),
+    ("update_query", "saved_query_save"),
+    ("execute", "query_run"),
+    ("cancel", "query_cancel"),
+    ("record_export", "query_export"),
 ];
 
 /// Tauri commands the native apps cannot call yet. Shrinks as screens are
@@ -47,16 +53,9 @@ pub const REPLACED: &[(&str, &str)] = &[
 pub const NOT_PORTED: &[&str] = &[
     "ext_invoke",
     "reorder",
-    "create_query",
-    "update_query",
-    "delete_query",
-    "execute",
-    "cancel",
     "open_transactions",
     "activity",
-    "query_history",
     "clear_activity",
-    "record_export",
     "activity_settings",
     "set_activity_settings",
     "secret_settings",

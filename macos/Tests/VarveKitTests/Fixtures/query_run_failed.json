@@ -1,0 +1,32 @@
+{
+  "ok": {
+    "cancelled": false,
+    "error": {
+      "code": "42P01",
+      "detail": "The table was dropped.",
+      "hint": "Check the schema.",
+      "message": "relation \"nope\" does not exist",
+      "title": "Query failed"
+    },
+    "lost": false,
+    "mark": {
+      "column": 15,
+      "from": 14,
+      "line": 1,
+      "to": 18
+    },
+    "notices": [],
+    "outcome": "failed",
+    "partial": [
+      "Statement 1 completed before the failure."
+    ],
+    "results": [
+      {
+        "kind": "command",
+        "rowsAffected": 2,
+        "tag": "UPDATE 2"
+      }
+    ],
+    "runId": 8
+  }
+}

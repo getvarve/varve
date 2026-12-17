@@ -1,0 +1,1991 @@
+{
+ "postgres": {
+  "spans": [
+   {
+    "text": "SELECT id, name FROM customers WHERE id = 1;",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      7,
+      2,
+      "keyword"
+     ],
+     [
+      11,
+      4,
+      "keyword"
+     ],
+     [
+      16,
+      4,
+      "keyword"
+     ],
+     [
+      31,
+      5,
+      "keyword"
+     ],
+     [
+      37,
+      2,
+      "keyword"
+     ],
+     [
+      42,
+      1,
+      "number"
+     ]
+    ]
+   },
+   {
+    "text": "select * from t where a = 'it''s' and b <> 2.5e-3 or c is null and d = true",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      9,
+      4,
+      "keyword"
+     ],
+     [
+      16,
+      5,
+      "keyword"
+     ],
+     [
+      26,
+      4,
+      "string"
+     ],
+     [
+      30,
+      3,
+      "string"
+     ],
+     [
+      34,
+      3,
+      "keyword"
+     ],
+     [
+      43,
+      6,
+      "number"
+     ],
+     [
+      50,
+      2,
+      "keyword"
+     ],
+     [
+      55,
+      2,
+      "keyword"
+     ],
+     [
+      58,
+      4,
+      "number"
+     ],
+     [
+      63,
+      3,
+      "keyword"
+     ],
+     [
+      71,
+      4,
+      "number"
+     ]
+    ]
+   },
+   {
+    "text": "-- a comment\nSELECT 1; /* block /* nested */ still */ SELECT .5, 1., 0x1F, X'AB', B'0101'",
+    "spans": [
+     [
+      0,
+      12,
+      "comment"
+     ],
+     [
+      13,
+      6,
+      "keyword"
+     ],
+     [
+      20,
+      1,
+      "number"
+     ],
+     [
+      23,
+      30,
+      "comment"
+     ],
+     [
+      54,
+      6,
+      "keyword"
+     ],
+     [
+      61,
+      2,
+      "number"
+     ],
+     [
+      65,
+      2,
+      "number"
+     ],
+     [
+      69,
+      4,
+      "number"
+     ],
+     [
+      75,
+      5,
+      "number"
+     ],
+     [
+      82,
+      7,
+      "number"
+     ]
+    ]
+   },
+   {
+    "text": "INSERT INTO \"Mixed Case\" (a, b) VALUES (N'n', E'esc\\'aped')",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      7,
+      4,
+      "keyword"
+     ],
+     [
+      12,
+      12,
+      "string"
+     ],
+     [
+      32,
+      6,
+      "keyword"
+     ],
+     [
+      40,
+      4,
+      "string"
+     ],
+     [
+      46,
+      12,
+      "string"
+     ]
+    ]
+   },
+   {
+    "text": "select t.select, s.from from schema1.t as s",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      24,
+      4,
+      "keyword"
+     ],
+     [
+      39,
+      2,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT _utf8mb4'x', _id, unknown, FALSE",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      7,
+      11,
+      "string"
+     ],
+     [
+      21,
+      2,
+      "keyword"
+     ],
+     [
+      25,
+      7,
+      "number"
+     ],
+     [
+      34,
+      5,
+      "number"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT 'unclosed",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      7,
+      9,
+      "string"
+     ]
+    ]
+   },
+   {
+    "text": "/* unclosed comment\nSELECT",
+    "spans": [
+     [
+      0,
+      26,
+      "comment"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT a::int, b || c, d @> e, f ->> 'k' FROM x",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      10,
+      3,
+      "keyword"
+     ],
+     [
+      37,
+      3,
+      "string"
+     ],
+     [
+      41,
+      4,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT café, naïve FROM t",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      19,
+      4,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT `ticked`, \"double\", @var, @@global.x, ? FROM t",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      17,
+      8,
+      "string"
+     ],
+     [
+      47,
+      4,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT $1, $$body$$, $fn$ select 1 $fn$, $tag",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      8,
+      1,
+      "number"
+     ],
+     [
+      11,
+      8,
+      "string"
+     ],
+     [
+      21,
+      18,
+      "string"
+     ]
+    ]
+   },
+   {
+    "text": "# hash comment\nSELECT 0b101, 1 --not a comment in mysql\n-- yes a comment",
+    "spans": [
+     [
+      7,
+      7,
+      "keyword"
+     ],
+     [
+      15,
+      6,
+      "keyword"
+     ],
+     [
+      22,
+      1,
+      "number"
+     ],
+     [
+      29,
+      1,
+      "number"
+     ],
+     [
+      31,
+      24,
+      "comment"
+     ],
+     [
+      56,
+      16,
+      "comment"
+     ]
+    ]
+   },
+   {
+    "text": "CREATE TABLE t (id bigserial, j jsonb, u uuid, n tinyint unsigned, s mediumtext)",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      7,
+      5,
+      "keyword"
+     ],
+     [
+      16,
+      2,
+      "keyword"
+     ],
+     [
+      19,
+      9,
+      "keyword"
+     ],
+     [
+      32,
+      5,
+      "keyword"
+     ],
+     [
+      41,
+      4,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "SHOW TABLES; DELIMITER //; help; status",
+    "spans": [
+     [
+      0,
+      4,
+      "keyword"
+     ],
+     [
+      5,
+      6,
+      "keyword"
+     ],
+     [
+      13,
+      9,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "",
+    "spans": []
+   },
+   {
+    "text": "   \n\t",
+    "spans": []
+   }
+  ],
+  "complete": [
+   {
+    "text": "SEL",
+    "pos": 3,
+    "explicit": false,
+    "from": 0
+   },
+   {
+    "text": "sel",
+    "pos": 3,
+    "explicit": false,
+    "from": 0
+   },
+   {
+    "text": "SELECT * FR",
+    "pos": 11,
+    "explicit": false,
+    "from": 9
+   },
+   {
+    "text": "SELECT ",
+    "pos": 7,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT 'fr",
+    "pos": 10,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT 'x'",
+    "pos": 10,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "-- sel",
+    "pos": 6,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "/* sel */",
+    "pos": 9,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "/* sel",
+    "pos": 6,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT t.",
+    "pos": 9,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT t.na",
+    "pos": 11,
+    "explicit": false,
+    "from": 9
+   },
+   {
+    "text": "SELECT \"fr",
+    "pos": 10,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT `fr",
+    "pos": 10,
+    "explicit": false,
+    "from": 8
+   },
+   {
+    "text": "SELECT cd",
+    "pos": 9,
+    "explicit": false,
+    "from": 7
+   },
+   {
+    "text": "x",
+    "pos": 1,
+    "explicit": false,
+    "from": 0
+   },
+   {
+    "text": "zzzzqqq",
+    "pos": 7,
+    "explicit": false,
+    "from": 0
+   },
+   {
+    "text": "SELECT 1",
+    "pos": 8,
+    "explicit": false,
+    "from": 7
+   },
+   {
+    "text": "SEL",
+    "pos": 3,
+    "explicit": true,
+    "from": 0
+   },
+   {
+    "text": "sel",
+    "pos": 3,
+    "explicit": true,
+    "from": 0
+   },
+   {
+    "text": "SELECT * FR",
+    "pos": 11,
+    "explicit": true,
+    "from": 9
+   },
+   {
+    "text": "SELECT ",
+    "pos": 7,
+    "explicit": true,
+    "from": 7
+   },
+   {
+    "text": "SELECT 'fr",
+    "pos": 10,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "SELECT 'x'",
+    "pos": 10,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "-- sel",
+    "pos": 6,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "/* sel */",
+    "pos": 9,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "/* sel",
+    "pos": 6,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "SELECT t.",
+    "pos": 9,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "SELECT t.na",
+    "pos": 11,
+    "explicit": true,
+    "from": 9
+   },
+   {
+    "text": "SELECT \"fr",
+    "pos": 10,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "SELECT `fr",
+    "pos": 10,
+    "explicit": true,
+    "from": 8
+   },
+   {
+    "text": "SELECT cd",
+    "pos": 9,
+    "explicit": true,
+    "from": 7
+   },
+   {
+    "text": "x",
+    "pos": 1,
+    "explicit": true,
+    "from": 0
+   },
+   {
+    "text": "zzzzqqq",
+    "pos": 7,
+    "explicit": true,
+    "from": 0
+   },
+   {
+    "text": "SELECT 1",
+    "pos": 8,
+    "explicit": true,
+    "from": 7
+   }
+  ]
+ },
+ "mysql": {
+  "spans": [
+   {
+    "text": "SELECT id, name FROM customers WHERE id = 1;",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      16,
+      4,
+      "keyword"
+     ],
+     [
+      31,
+      5,
+      "keyword"
+     ],
+     [
+      42,
+      1,
+      "number"
+     ]
+    ]
+   },
+   {
+    "text": "select * from t where a = 'it''s' and b <> 2.5e-3 or c is null and d = true",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      9,
+      4,
+      "keyword"
+     ],
+     [
+      16,
+      5,
+      "keyword"
+     ],
+     [
+      26,
+      4,
+      "string"
+     ],
+     [
+      30,
+      3,
+      "string"
+     ],
+     [
+      34,
+      3,
+      "keyword"
+     ],
+     [
+      43,
+      6,
+      "number"
+     ],
+     [
+      50,
+      2,
+      "keyword"
+     ],
+     [
+      55,
+      2,
+      "keyword"
+     ],
+     [
+      58,
+      4,
+      "number"
+     ],
+     [
+      63,
+      3,
+      "keyword"
+     ],
+     [
+      71,
+      4,
+      "number"
+     ]
+    ]
+   },
+   {
+    "text": "-- a comment\nSELECT 1; /* block /* nested */ still */ SELECT .5, 1., 0x1F, X'AB', B'0101'",
+    "spans": [
+     [
+      0,
+      12,
+      "comment"
+     ],
+     [
+      13,
+      6,
+      "keyword"
+     ],
+     [
+      20,
+      1,
+      "number"
+     ],
+     [
+      23,
+      30,
+      "comment"
+     ],
+     [
+      54,
+      6,
+      "keyword"
+     ],
+     [
+      61,
+      2,
+      "number"
+     ],
+     [
+      65,
+      2,
+      "number"
+     ],
+     [
+      69,
+      4,
+      "number"
+     ],
+     [
+      75,
+      5,
+      "number"
+     ],
+     [
+      82,
+      7,
+      "number"
+     ]
+    ]
+   },
+   {
+    "text": "INSERT INTO \"Mixed Case\" (a, b) VALUES (N'n', E'esc\\'aped')",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      7,
+      4,
+      "keyword"
+     ],
+     [
+      12,
+      12,
+      "string"
+     ],
+     [
+      32,
+      6,
+      "keyword"
+     ],
+     [
+      40,
+      4,
+      "string"
+     ],
+     [
+      46,
+      12,
+      "string"
+     ]
+    ]
+   },
+   {
+    "text": "select t.select, s.from from schema1.t as s",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      24,
+      4,
+      "keyword"
+     ],
+     [
+      39,
+      2,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT _utf8mb4'x', _id, unknown, FALSE",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      7,
+      11,
+      "string"
+     ],
+     [
+      25,
+      7,
+      "number"
+     ],
+     [
+      34,
+      5,
+      "number"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT 'unclosed",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      7,
+      9,
+      "string"
+     ]
+    ]
+   },
+   {
+    "text": "/* unclosed comment\nSELECT",
+    "spans": [
+     [
+      0,
+      26,
+      "comment"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT a::int, b || c, d @> e, f ->> 'k' FROM x",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      10,
+      3,
+      "keyword"
+     ],
+     [
+      37,
+      3,
+      "string"
+     ],
+     [
+      41,
+      4,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT café, naïve FROM t",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      19,
+      4,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT `ticked`, \"double\", @var, @@global.x, ? FROM t",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      7,
+      8,
+      "string"
+     ],
+     [
+      17,
+      8,
+      "string"
+     ],
+     [
+      47,
+      4,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT $1, $$body$$, $fn$ select 1 $fn$, $tag",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      8,
+      1,
+      "number"
+     ],
+     [
+      26,
+      6,
+      "keyword"
+     ],
+     [
+      33,
+      1,
+      "number"
+     ]
+    ]
+   },
+   {
+    "text": "# hash comment\nSELECT 0b101, 1 --not a comment in mysql\n-- yes a comment",
+    "spans": [
+     [
+      0,
+      14,
+      "comment"
+     ],
+     [
+      15,
+      6,
+      "keyword"
+     ],
+     [
+      22,
+      5,
+      "number"
+     ],
+     [
+      29,
+      1,
+      "number"
+     ],
+     [
+      33,
+      3,
+      "keyword"
+     ],
+     [
+      39,
+      7,
+      "keyword"
+     ],
+     [
+      47,
+      2,
+      "keyword"
+     ],
+     [
+      56,
+      16,
+      "comment"
+     ]
+    ]
+   },
+   {
+    "text": "CREATE TABLE t (id bigserial, j jsonb, u uuid, n tinyint unsigned, s mediumtext)",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      7,
+      5,
+      "keyword"
+     ],
+     [
+      49,
+      7,
+      "keyword"
+     ],
+     [
+      57,
+      8,
+      "keyword"
+     ],
+     [
+      69,
+      10,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "SHOW TABLES; DELIMITER //; help; status",
+    "spans": [
+     [
+      0,
+      4,
+      "keyword"
+     ],
+     [
+      5,
+      6,
+      "keyword"
+     ],
+     [
+      13,
+      9,
+      "keyword"
+     ],
+     [
+      27,
+      4,
+      "keyword"
+     ],
+     [
+      33,
+      6,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "",
+    "spans": []
+   },
+   {
+    "text": "   \n\t",
+    "spans": []
+   }
+  ],
+  "complete": [
+   {
+    "text": "SEL",
+    "pos": 3,
+    "explicit": false,
+    "from": 0
+   },
+   {
+    "text": "sel",
+    "pos": 3,
+    "explicit": false,
+    "from": 0
+   },
+   {
+    "text": "SELECT * FR",
+    "pos": 11,
+    "explicit": false,
+    "from": 9
+   },
+   {
+    "text": "SELECT ",
+    "pos": 7,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT 'fr",
+    "pos": 10,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT 'x'",
+    "pos": 10,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "-- sel",
+    "pos": 6,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "/* sel */",
+    "pos": 9,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "/* sel",
+    "pos": 6,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT t.",
+    "pos": 9,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT t.na",
+    "pos": 11,
+    "explicit": false,
+    "from": 9
+   },
+   {
+    "text": "SELECT \"fr",
+    "pos": 10,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT `fr",
+    "pos": 10,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT cd",
+    "pos": 9,
+    "explicit": false,
+    "from": 7
+   },
+   {
+    "text": "x",
+    "pos": 1,
+    "explicit": false,
+    "from": 0
+   },
+   {
+    "text": "zzzzqqq",
+    "pos": 7,
+    "explicit": false,
+    "from": 0
+   },
+   {
+    "text": "SELECT 1",
+    "pos": 8,
+    "explicit": false,
+    "from": 7
+   },
+   {
+    "text": "SEL",
+    "pos": 3,
+    "explicit": true,
+    "from": 0
+   },
+   {
+    "text": "sel",
+    "pos": 3,
+    "explicit": true,
+    "from": 0
+   },
+   {
+    "text": "SELECT * FR",
+    "pos": 11,
+    "explicit": true,
+    "from": 9
+   },
+   {
+    "text": "SELECT ",
+    "pos": 7,
+    "explicit": true,
+    "from": 7
+   },
+   {
+    "text": "SELECT 'fr",
+    "pos": 10,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "SELECT 'x'",
+    "pos": 10,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "-- sel",
+    "pos": 6,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "/* sel */",
+    "pos": 9,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "/* sel",
+    "pos": 6,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "SELECT t.",
+    "pos": 9,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "SELECT t.na",
+    "pos": 11,
+    "explicit": true,
+    "from": 9
+   },
+   {
+    "text": "SELECT \"fr",
+    "pos": 10,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "SELECT `fr",
+    "pos": 10,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "SELECT cd",
+    "pos": 9,
+    "explicit": true,
+    "from": 7
+   },
+   {
+    "text": "x",
+    "pos": 1,
+    "explicit": true,
+    "from": 0
+   },
+   {
+    "text": "zzzzqqq",
+    "pos": 7,
+    "explicit": true,
+    "from": 0
+   },
+   {
+    "text": "SELECT 1",
+    "pos": 8,
+    "explicit": true,
+    "from": 7
+   }
+  ]
+ },
+ "mariadb": {
+  "spans": [
+   {
+    "text": "SELECT id, name FROM customers WHERE id = 1;",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      16,
+      4,
+      "keyword"
+     ],
+     [
+      31,
+      5,
+      "keyword"
+     ],
+     [
+      42,
+      1,
+      "number"
+     ]
+    ]
+   },
+   {
+    "text": "select * from t where a = 'it''s' and b <> 2.5e-3 or c is null and d = true",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      9,
+      4,
+      "keyword"
+     ],
+     [
+      16,
+      5,
+      "keyword"
+     ],
+     [
+      26,
+      4,
+      "string"
+     ],
+     [
+      30,
+      3,
+      "string"
+     ],
+     [
+      34,
+      3,
+      "keyword"
+     ],
+     [
+      43,
+      6,
+      "number"
+     ],
+     [
+      50,
+      2,
+      "keyword"
+     ],
+     [
+      55,
+      2,
+      "keyword"
+     ],
+     [
+      58,
+      4,
+      "number"
+     ],
+     [
+      63,
+      3,
+      "keyword"
+     ],
+     [
+      71,
+      4,
+      "number"
+     ]
+    ]
+   },
+   {
+    "text": "-- a comment\nSELECT 1; /* block /* nested */ still */ SELECT .5, 1., 0x1F, X'AB', B'0101'",
+    "spans": [
+     [
+      0,
+      12,
+      "comment"
+     ],
+     [
+      13,
+      6,
+      "keyword"
+     ],
+     [
+      20,
+      1,
+      "number"
+     ],
+     [
+      23,
+      30,
+      "comment"
+     ],
+     [
+      54,
+      6,
+      "keyword"
+     ],
+     [
+      61,
+      2,
+      "number"
+     ],
+     [
+      65,
+      2,
+      "number"
+     ],
+     [
+      69,
+      4,
+      "number"
+     ],
+     [
+      75,
+      5,
+      "number"
+     ],
+     [
+      82,
+      7,
+      "number"
+     ]
+    ]
+   },
+   {
+    "text": "INSERT INTO \"Mixed Case\" (a, b) VALUES (N'n', E'esc\\'aped')",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      7,
+      4,
+      "keyword"
+     ],
+     [
+      12,
+      12,
+      "string"
+     ],
+     [
+      32,
+      6,
+      "keyword"
+     ],
+     [
+      40,
+      4,
+      "string"
+     ],
+     [
+      46,
+      12,
+      "string"
+     ]
+    ]
+   },
+   {
+    "text": "select t.select, s.from from schema1.t as s",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      24,
+      4,
+      "keyword"
+     ],
+     [
+      39,
+      2,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT _utf8mb4'x', _id, unknown, FALSE",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      7,
+      11,
+      "string"
+     ],
+     [
+      25,
+      7,
+      "number"
+     ],
+     [
+      34,
+      5,
+      "number"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT 'unclosed",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      7,
+      9,
+      "string"
+     ]
+    ]
+   },
+   {
+    "text": "/* unclosed comment\nSELECT",
+    "spans": [
+     [
+      0,
+      26,
+      "comment"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT a::int, b || c, d @> e, f ->> 'k' FROM x",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      10,
+      3,
+      "keyword"
+     ],
+     [
+      37,
+      3,
+      "string"
+     ],
+     [
+      41,
+      4,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT café, naïve FROM t",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      19,
+      4,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT `ticked`, \"double\", @var, @@global.x, ? FROM t",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      7,
+      8,
+      "string"
+     ],
+     [
+      17,
+      8,
+      "string"
+     ],
+     [
+      47,
+      4,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "SELECT $1, $$body$$, $fn$ select 1 $fn$, $tag",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      8,
+      1,
+      "number"
+     ],
+     [
+      26,
+      6,
+      "keyword"
+     ],
+     [
+      33,
+      1,
+      "number"
+     ]
+    ]
+   },
+   {
+    "text": "# hash comment\nSELECT 0b101, 1 --not a comment in mysql\n-- yes a comment",
+    "spans": [
+     [
+      0,
+      14,
+      "comment"
+     ],
+     [
+      15,
+      6,
+      "keyword"
+     ],
+     [
+      22,
+      5,
+      "number"
+     ],
+     [
+      29,
+      1,
+      "number"
+     ],
+     [
+      33,
+      3,
+      "keyword"
+     ],
+     [
+      39,
+      7,
+      "keyword"
+     ],
+     [
+      47,
+      2,
+      "keyword"
+     ],
+     [
+      56,
+      16,
+      "comment"
+     ]
+    ]
+   },
+   {
+    "text": "CREATE TABLE t (id bigserial, j jsonb, u uuid, n tinyint unsigned, s mediumtext)",
+    "spans": [
+     [
+      0,
+      6,
+      "keyword"
+     ],
+     [
+      7,
+      5,
+      "keyword"
+     ],
+     [
+      49,
+      7,
+      "keyword"
+     ],
+     [
+      57,
+      8,
+      "keyword"
+     ],
+     [
+      69,
+      10,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "SHOW TABLES; DELIMITER //; help; status",
+    "spans": [
+     [
+      0,
+      4,
+      "keyword"
+     ],
+     [
+      5,
+      6,
+      "keyword"
+     ],
+     [
+      13,
+      9,
+      "keyword"
+     ],
+     [
+      27,
+      4,
+      "keyword"
+     ],
+     [
+      33,
+      6,
+      "keyword"
+     ]
+    ]
+   },
+   {
+    "text": "",
+    "spans": []
+   },
+   {
+    "text": "   \n\t",
+    "spans": []
+   }
+  ],
+  "complete": [
+   {
+    "text": "SEL",
+    "pos": 3,
+    "explicit": false,
+    "from": 0
+   },
+   {
+    "text": "sel",
+    "pos": 3,
+    "explicit": false,
+    "from": 0
+   },
+   {
+    "text": "SELECT * FR",
+    "pos": 11,
+    "explicit": false,
+    "from": 9
+   },
+   {
+    "text": "SELECT ",
+    "pos": 7,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT 'fr",
+    "pos": 10,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT 'x'",
+    "pos": 10,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "-- sel",
+    "pos": 6,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "/* sel */",
+    "pos": 9,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "/* sel",
+    "pos": 6,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT t.",
+    "pos": 9,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT t.na",
+    "pos": 11,
+    "explicit": false,
+    "from": 9
+   },
+   {
+    "text": "SELECT \"fr",
+    "pos": 10,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT `fr",
+    "pos": 10,
+    "explicit": false,
+    "from": null
+   },
+   {
+    "text": "SELECT cd",
+    "pos": 9,
+    "explicit": false,
+    "from": 7
+   },
+   {
+    "text": "x",
+    "pos": 1,
+    "explicit": false,
+    "from": 0
+   },
+   {
+    "text": "zzzzqqq",
+    "pos": 7,
+    "explicit": false,
+    "from": 0
+   },
+   {
+    "text": "SELECT 1",
+    "pos": 8,
+    "explicit": false,
+    "from": 7
+   },
+   {
+    "text": "SEL",
+    "pos": 3,
+    "explicit": true,
+    "from": 0
+   },
+   {
+    "text": "sel",
+    "pos": 3,
+    "explicit": true,
+    "from": 0
+   },
+   {
+    "text": "SELECT * FR",
+    "pos": 11,
+    "explicit": true,
+    "from": 9
+   },
+   {
+    "text": "SELECT ",
+    "pos": 7,
+    "explicit": true,
+    "from": 7
+   },
+   {
+    "text": "SELECT 'fr",
+    "pos": 10,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "SELECT 'x'",
+    "pos": 10,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "-- sel",
+    "pos": 6,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "/* sel */",
+    "pos": 9,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "/* sel",
+    "pos": 6,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "SELECT t.",
+    "pos": 9,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "SELECT t.na",
+    "pos": 11,
+    "explicit": true,
+    "from": 9
+   },
+   {
+    "text": "SELECT \"fr",
+    "pos": 10,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "SELECT `fr",
+    "pos": 10,
+    "explicit": true,
+    "from": null
+   },
+   {
+    "text": "SELECT cd",
+    "pos": 9,
+    "explicit": true,
+    "from": 7
+   },
+   {
+    "text": "x",
+    "pos": 1,
+    "explicit": true,
+    "from": 0
+   },
+   {
+    "text": "zzzzqqq",
+    "pos": 7,
+    "explicit": true,
+    "from": 0
+   },
+   {
+    "text": "SELECT 1",
+    "pos": 8,
+    "explicit": true,
+    "from": 7
+   }
+  ]
+ }
+}

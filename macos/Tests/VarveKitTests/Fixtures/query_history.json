@@ -1,0 +1,12 @@
+{
+  "ok": [
+    {
+      "action": "query.executed",
+      "duration": "38 ms",
+      "id": "0190f0aa-0000-7000-8000-000000000001",
+      "occurredAt": 1797500000000,
+      "outcome": "success",
+      "statement": "SELECT 1"
+    }
+  ]
+}

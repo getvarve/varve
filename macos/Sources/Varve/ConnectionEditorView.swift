@@ -479,35 +479,9 @@ private struct EditorField<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 4) {
-            LabeledContent {
-                content
-                    .labelsHidden()
-                    .textFieldStyle(.roundedBorder)
-            } label: {
-                HelpLabel(label, help: help)
-            }
-            if let issue = model.issue(path) {
-                FieldIssue(issue)
-            }
+        FormField(label, help: help, issue: model.issue(path)) {
+            content
         }
-    }
-}
-
-/// A validation error under its field.
-private struct FieldIssue: View {
-    let message: String
-
-    init(_ message: String) {
-        self.message = message
-    }
-
-    var body: some View {
-        Text(message)
-            .font(.callout)
-            .foregroundStyle(.red)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .accessibilityLabel("Error: \(message)")
     }
 }
 

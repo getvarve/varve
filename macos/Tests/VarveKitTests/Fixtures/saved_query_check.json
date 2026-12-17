@@ -1,0 +1,14 @@
+{
+  "ok": {
+    "issues": [
+      {
+        "field": "name",
+        "message": "A saved query needs a name."
+      },
+      {
+        "field": "sql",
+        "message": "A saved query needs some SQL."
+      }
+    ]
+  }
+}

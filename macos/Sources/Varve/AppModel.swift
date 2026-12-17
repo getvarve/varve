@@ -38,6 +38,9 @@ final class AppModel {
     private(set) var connecting: Set<String> = []
     /// Shows the prompts of connects started from the sidebar and the detail pane.
     let prompter = ConnectPrompter()
+    /// The query editors, by what they belong to. Not observed: views ask for an editor while
+    /// they draw, and the editor itself is observable.
+    @ObservationIgnored private var editors: [String: QueryEditorModel] = [:]
 
     var isReady: Bool { phase == .ready }
 
@@ -79,6 +82,7 @@ final class AppModel {
         do {
             tree = try await Core.workspaceTree()
             await applyFilter()
+            refreshQueryEditors()
             if let selection, node(for: selection) == nil {
                 self.selection = nil
             }
@@ -134,6 +138,121 @@ final class AppModel {
         }
     }
 
+    /// Every connection, in tree order.
+    var connections: [ConnectionProfile] {
+        var out: [ConnectionProfile] = []
+        func walk(_ nodes: [TreeNode]) {
+            for node in nodes {
+                if case .connection(_, let connection, _, _) = node { out.append(connection) }
+                walk(node.children ?? [])
+            }
+        }
+        walk(tree)
+        return out
+    }
+
+    /// The connection with `id`, anywhere in the tree.
+    func connection(_ id: String) -> ConnectionProfile? {
+        guard case .connection(_, let connection, _, _) = node(for: "connection:\(id)") else { return nil }
+        return connection
+    }
+
+    /// The session of `connectionId`, connecting first when there is none. Nil when the user
+    /// declined a prompt or the connect failed (the failure is shown).
+    func ensureSession(_ connectionId: String) async -> SessionInfo? {
+        if let session = session(of: connectionId) { return session }
+        guard let connection = connection(connectionId) else {
+            alert = AlertMessage(title: "Could not connect", message: "The connection no longer exists.")
+            return nil
+        }
+        await connect(connection)
+        return session(of: connectionId)
+    }
+
+    /// Forgets a session the core says is gone, so the next run connects again.
+    func sessionLost(_ connectionId: String) {
+        sessions.removeAll { $0.connectionId == connectionId }
+    }
+
+    /// The scratch editor of a connection.
+    func editor(forConnection connection: ConnectionProfile) -> QueryEditorModel {
+        let key = "connection:\(connection.id)"
+        if let editor = editors[key] { return editor }
+        let editor = QueryEditorModel(key: key, connectionId: connection.id)
+        editors[key] = editor
+        return editor
+    }
+
+    /// The editor of a saved query; it runs on the query's connection.
+    func editor(forQuery query: SavedQuery) -> QueryEditorModel {
+        let key = "query:\(query.id)"
+        if let editor = editors[key] { return editor }
+        let editor = QueryEditorModel(key: key, connectionId: query.connectionId, savedQuery: query)
+        editors[key] = editor
+        return editor
+    }
+
+    /// Moves an editor that saved a new query to that query: the sidebar opens it there, and
+    /// its connection gets a fresh scratch editor.
+    func adopt(_ editor: QueryEditorModel, as query: SavedQuery) {
+        editors[editor.key] = nil
+        editor.key = "query:\(query.id)"
+        editors[editor.key] = editor
+        selection = savedQueryNodeKey(query.id) ?? selection
+    }
+
+    /// The sidebar key of a saved query: under its connection when attached, else in its folder.
+    private func savedQueryNodeKey(_ id: String) -> String? {
+        savedQuery(id).map { _ in
+            node(for: "query:\(id)") != nil ? "query:\(id)" : allQueryKeys(id).first ?? "query:\(id)"
+        }
+    }
+
+    private func allQueryKeys(_ id: String) -> [String] {
+        var keys: [String] = []
+        func walk(_ nodes: [TreeNode]) {
+            for node in nodes {
+                if case .query(let key, let query, _) = node, query.id == id { keys.append(key) }
+                walk(node.children ?? [])
+            }
+        }
+        walk(tree)
+        return keys
+    }
+
+    /// The saved query with `id`, anywhere in the tree.
+    func savedQuery(_ id: String) -> SavedQuery? {
+        func find(_ nodes: [TreeNode]) -> SavedQuery? {
+            for node in nodes {
+                if case .query(_, let query, _) = node, query.id == id { return query }
+                if let hit = find(node.children ?? []) { return hit }
+            }
+            return nil
+        }
+        return find(tree)
+    }
+
+    /// Gives the editors of saved queries the stored query, and closes those whose query is gone.
+    private func refreshQueryEditors() {
+        for (key, editor) in editors {
+            guard let id = editor.savedQuery?.id, key.hasPrefix("query:") else { continue }
+            if let query = savedQuery(id) {
+                editor.refresh(from: query)
+            } else {
+                editor.close()
+                editors[key] = nil
+            }
+        }
+    }
+
+    /// Closes the editors of a connection or a saved query that is gone.
+    private func closeEditors(where gone: (QueryEditorModel) -> Bool) {
+        for (key, editor) in editors where gone(editor) {
+            editor.close()
+            editors[key] = nil
+        }
+    }
+
     /// Closes the session of `connectionId`.
     func disconnect(_ connectionId: String) async {
         guard let session = session(of: connectionId) else { return }
@@ -164,6 +283,7 @@ final class AppModel {
         do {
             try await Core.deleteConnection(connection.id)
             sessions.removeAll { $0.connectionId == connection.id }
+            closeEditors { $0.key == "connection:\(connection.id)" }
             await reload()
         } catch {
             alert = AlertMessage(title: "Could not delete the connection", message: error.localizedDescription)

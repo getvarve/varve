@@ -134,6 +134,95 @@ import Testing
             #expect(error.fullMessage == error.message)
         }
     }
+
+    @Test func readsARunThatWorked() throws {
+        guard case .done(let done) = try Core.decode(fixture("query_run_done"), as: RunView.self) else {
+            Issue.record("not a finished run")
+            return
+        }
+        #expect(done.runId == 7)
+        #expect(done.openResult == 1)
+        #expect(done.elapsed == "1.50 s")
+        #expect(done.notices == [ServerNotice(severity: "NOTICE", message: "table created")])
+        #expect(done.results.first == .command(tag: "UPDATE 2", rowsAffected: 2))
+        guard case .rows(let columns, let rows, let truncated) = done.results[1] else {
+            Issue.record("the second result has no rows")
+            return
+        }
+        #expect(columns.map(\.name) == ["id"])
+        #expect(rows.map { $0[0].kind } == [.number, .null])
+        #expect(!truncated)
+    }
+
+    @Test func readsARunThatFailed() throws {
+        guard case .failed(let failed) = try Core.decode(fixture("query_run_failed"), as: RunView.self) else {
+            Issue.record("not a failed run")
+            return
+        }
+        #expect(failed.error.title == "Query failed")
+        #expect(failed.error.code == "42P01")
+        #expect(failed.error.hint == "Check the schema.")
+        #expect(failed.mark?.range == NSRange(location: 14, length: 4))
+        #expect(failed.mark?.line == 1)
+        #expect(failed.partial == ["Statement 1 completed before the failure."])
+        #expect(failed.results.count == 1)
+        #expect(!failed.lost)
+        #expect(!failed.cancelled)
+    }
+
+    @Test func readsAConfirmation() throws {
+        guard case .confirm(let confirm) = try Core.decode(fixture("query_run_confirm"), as: RunView.self) else {
+            Issue.record("not a confirmation")
+            return
+        }
+        #expect(confirm.connectionName == "Orders")
+        #expect(confirm.environment == .production)
+        #expect(confirm.typedName)
+        #expect(confirm.statements == [StatementCount(label: "DELETE without WHERE", count: 1)])
+    }
+
+    @Test func readsTheQueryHistory() throws {
+        let history = try Core.decode(fixture("query_history"), as: [HistoryEntry].self)
+        #expect(history.map(\.statement) == ["SELECT 1"])
+        #expect(history.first?.outcome == .success)
+        #expect(history.first?.duration == "38 ms")
+        #expect(history.first?.action == "query.executed")
+    }
+
+    @Test func readsSavedQueryAnswers() throws {
+        guard case .saved(let query) = try Core.decode(fixture("saved_query_save"), as: SaveQueryOutcome.self) else {
+            Issue.record("the query was not saved")
+            return
+        }
+        #expect(query.name == "Fixture query")
+        #expect(query.tags == ["a"])
+        #expect(SavedQueryForm(query) == SavedQueryForm(name: "Fixture query", tags: "a", sql: "SELECT 1"))
+
+        struct Issues: Decodable { var issues: [FormIssue] }
+        let check = try Core.decode(fixture("saved_query_check"), as: Issues.self)
+        #expect(check.issues.map(\.field) == ["name", "sql"])
+    }
+
+    @Test func readsSyntaxSpansAndCompletions() throws {
+        // `SELECT 'a' -- b\nFROM t WHERE n = 1` in the PostgreSQL dialect.
+        let spans = try Core.decode(fixture("sql_highlight"), as: HighlightAnswer.self).spans
+        #expect(spans.first == SyntaxSpan(range: NSRange(location: 0, length: 6), style: .keyword))
+        #expect(spans.map(\.style) == [.keyword, .string, .comment, .keyword, .keyword, .number])
+        #expect(spans.last?.range == NSRange(location: 33, length: 1))
+
+        let completion = try Core.decode(fixture("sql_complete"), as: CompleteAnswer.self).completion
+        #expect(completion?.range == NSRange(location: 9, length: 2))
+        #expect(completion?.words.prefix(2) == ["FREE", "FROM"])
+    }
+
+    @Test func refusesSpansThatAreNotInThrees() {
+        #expect(throws: (any Error).self) {
+            _ = try Core.decode(#"{"ok":{"spans":[0,6]}}"#, as: HighlightAnswer.self)
+        }
+        #expect(throws: (any Error).self) {
+            _ = try Core.decode(#"{"ok":{"spans":[0,6,9]}}"#, as: HighlightAnswer.self)
+        }
+    }
 }
 
 @Suite struct ErrorTests {
