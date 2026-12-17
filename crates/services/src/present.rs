@@ -56,6 +56,14 @@ pub fn secret_label(kind: SecretKindName) -> &'static str {
     }
 }
 
+/// The title of a test that needs a secret first: "Database password needed".
+fn secret_needed_title(kind: SecretKindName) -> String {
+    let label = secret_label(kind);
+    let mut chars = label.chars();
+    let first = chars.next().map(|c| c.to_uppercase().collect::<String>());
+    format!("{}{} needed", first.unwrap_or_default(), chars.as_str())
+}
+
 fn driver_title(kind: ErrorKind) -> &'static str {
     match kind {
         ErrorKind::Connect => "Could not connect",
@@ -190,7 +198,7 @@ pub fn present_test_failure(error: &CmdError) -> PresentedError {
             }
             other => format!("Enter the {} on the SSH tab to test.", secret_label(*other)),
         };
-        return PresentedError::new("Secret needed", message);
+        return PresentedError::new(&secret_needed_title(*secret), message);
     }
     let shown = present_error(error);
     let extra = [&shown.code, &shown.detail, &shown.hint]
@@ -248,6 +256,26 @@ mod tests {
         assert_eq!(shown.code.as_deref(), Some("28P01"));
         assert_eq!(shown.hint.as_deref(), Some("Check the password."));
         assert_eq!(shown.detail, None);
+    }
+
+    #[test]
+    fn a_test_that_needs_a_secret_names_it_in_the_title() {
+        let password = present_test_failure(&CmdError::SecretRequired {
+            secret: SecretKindName::DbPassword,
+        });
+        assert_eq!(password.title, "Database password needed");
+        assert_eq!(
+            password.message,
+            "Enter the database password on the General tab to test."
+        );
+        let ssh = present_test_failure(&CmdError::SecretRequired {
+            secret: SecretKindName::SshKeyPassphrase,
+        });
+        assert_eq!(ssh.title, "SSH key passphrase needed");
+        assert_eq!(
+            ssh.message,
+            "Enter the SSH key passphrase on the SSH tab to test."
+        );
     }
 
     #[test]

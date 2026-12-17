@@ -186,6 +186,18 @@ pub struct TypedSecrets {
     pub tls_passphrase: Option<String>,
 }
 
+impl TypedSecrets {
+    /// Whether a secret of `kind` was typed.
+    #[must_use]
+    pub fn has(&self, kind: SecretKindName) -> bool {
+        match Slot::of(kind) {
+            Slot::Password => self.password.is_some(),
+            Slot::SshSecret => self.ssh_secret.is_some(),
+            Slot::TlsPassphrase => self.tls_passphrase.is_some(),
+        }
+    }
+}
+
 impl std::fmt::Debug for TypedSecrets {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let shown = |value: &Option<String>| value.as_ref().map(|_| "[redacted]");
@@ -725,7 +737,16 @@ impl ConnectAttempt {
                     port,
                 })
             }
-            ConnectStep::AskSecret { secret, reason } => Ok(Prompt::Secret { secret, reason }),
+            ConnectStep::AskSecret { secret, reason } => {
+                // A refusal of a secret this attempt never sent only says it
+                // is missing: the prompt asks for it without an error.
+                let sent = self.secrets.contains_key(&Slot::of(secret))
+                    || self.profile.saved_secrets.contains(&secret);
+                Ok(Prompt::Secret {
+                    secret,
+                    reason: reason.filter(|_| sent),
+                })
+            }
         }
     }
 
@@ -1051,6 +1072,50 @@ mod tests {
         let failures = attempt.succeeded(&vault, |_, _, _, _| panic!("nothing to save"));
         assert!(failures.is_empty());
         assert_eq!(vault.typed_of("c1").password.as_deref(), Some("pw"));
+    }
+
+    #[test]
+    fn a_refusal_shows_its_reason_only_for_a_password_that_was_sent() {
+        let vault = TypedSecretVault::default();
+        let mut attempt =
+            ConnectAttempt::start(&vault, profile("db", 4), &TypedSecrets::default(), true);
+        attempt.request(&vault).unwrap_or_else(|e| panic!("{e}"));
+        let missing = attempt
+            .failed(&vault, auth_error())
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(
+            missing,
+            Prompt::Secret {
+                secret: SecretKindName::DbPassword,
+                reason: None
+            }
+        );
+        attempt
+            .answer_secret(&vault, SecretKindName::DbPassword, "wrong".into(), false)
+            .unwrap_or_else(|e| panic!("{e}"));
+        attempt.request(&vault).unwrap_or_else(|e| panic!("{e}"));
+        let refused = attempt
+            .failed(&vault, auth_error())
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert!(matches!(
+            refused,
+            Prompt::Secret {
+                secret: SecretKindName::DbPassword,
+                reason: Some(_)
+            }
+        ));
+    }
+
+    #[test]
+    fn typed_secrets_say_which_kinds_were_typed() {
+        let typed = TypedSecrets {
+            ssh_secret: Some("s".into()),
+            ..TypedSecrets::default()
+        };
+        assert!(typed.has(SecretKindName::SshPassword));
+        assert!(typed.has(SecretKindName::SshKeyPassphrase));
+        assert!(!typed.has(SecretKindName::DbPassword));
+        assert!(!typed.has(SecretKindName::TlsKeyPassphrase));
     }
 
     #[test]

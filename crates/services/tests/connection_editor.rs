@@ -246,12 +246,15 @@ async fn connecting_asks_for_the_password_again_after_a_wrong_one_and_saves_it()
         flow_id,
         secret: SecretKindName::DbPassword,
         connection_name,
+        reason,
         ..
     } = first
     else {
         return Err(format!("expected a password prompt, got {first:?}").into());
     };
     assert_eq!(connection_name, "PG 18");
+    // No password was sent yet: its absence is why the prompt opens, not an error.
+    assert_eq!(reason, None);
 
     let wrong = f
         .flows
@@ -344,7 +347,7 @@ async fn a_failed_editor_test_says_what_to_show() -> TestResult {
 
 #[tokio::test]
 #[ignore = "needs PostgreSQL 18 of dev/docker-compose.yml"]
-async fn an_editor_test_without_the_password_shows_the_refusal() -> TestResult {
+async fn an_editor_test_without_the_password_asks_for_it() -> TestResult {
     let f = fixture("editor-test-no-password")?;
     let step = f
         .flows
@@ -353,7 +356,26 @@ async fn an_editor_test_without_the_password_shows_the_refusal() -> TestResult {
     let FlowStep::TestFailed { title, message } = step else {
         return Err(format!("expected a failure, got {step:?}").into());
     };
-    // Unsaved input is tried as typed, without asking: the driver refuses.
+    // Unsaved input is tried as typed, without asking. The driver refuses a
+    // password that was never entered: the test says to enter it.
+    assert_eq!(title, "Database password needed");
+    assert_eq!(
+        message,
+        "Enter the database password on the General tab to test."
+    );
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs PostgreSQL 18 of dev/docker-compose.yml"]
+async fn an_editor_test_with_a_wrong_password_shows_the_refusal() -> TestResult {
+    let f = fixture("editor-test-wrong-password")?;
+    let mut form = pg_form("PG 18");
+    form.password = "not it".into();
+    let step = f.flows.test_form(&f.services, &f.vault, None, &form).await;
+    let FlowStep::TestFailed { title, message } = step else {
+        return Err(format!("expected a failure, got {step:?}").into());
+    };
     assert_eq!(title, "Authentication failed");
     assert!(message.contains("password"), "{message}");
     Ok(())

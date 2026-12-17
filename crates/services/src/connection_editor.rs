@@ -18,7 +18,8 @@ use varve_driver::TlsMode;
 use varve_records::{ConnectionInput, ConnectionProfile, SecretKindName};
 
 use crate::commands::{
-    CmdError, SecretInput, Services, TestResult, TestTarget, TypedFor, run_blocking,
+    CmdError, SecretInput, Services, TestResult, TestTarget, TypedFor, reusable_secrets,
+    run_blocking,
 };
 use crate::connect_flow::{
     ConnectAttempt, Prompt, SaveFailure, TypedSecretVault, TypedSecrets, ssh_secret_kind,
@@ -408,6 +409,9 @@ enum Flow {
         input: Box<ConnectionInput>,
         based_on: Option<String>,
         typed: TypedSecrets,
+        /// The secrets the services may reuse from the keychain of the
+        /// profile it is based on.
+        on_file: Vec<SecretKindName>,
         rounds: usize,
         pending_key: Option<(String, u16, String)>,
     },
@@ -514,7 +518,8 @@ impl ConnectFlows {
     /// Tests editor input that is not saved. `based_on`: the saved profile
     /// being edited, whose keychain secrets the services reuse while the
     /// server and account are the same. An unknown or changed SSH host key
-    /// is offered for trust and the test runs again.
+    /// is offered for trust and the test runs again. A refused secret that
+    /// was neither typed nor on file fails as the missing secret it is.
     ///
     /// # Errors
     /// The test failed and nothing can be asked.
@@ -523,16 +528,25 @@ impl ConnectFlows {
         services: &Arc<Services>,
         vault: &Arc<TypedSecretVault>,
         input: ConnectionInput,
-        based_on: Option<String>,
+        based_on: Option<ConnectionProfile>,
         typed: TypedSecrets,
     ) -> Result<FlowStep, CmdError> {
+        let on_file = match &based_on {
+            Some(saved) => {
+                let preview =
+                    varve_records::Records::preview_connection(&saved.workspace_id, &input)?;
+                reusable_secrets(saved, &preview)
+            }
+            None => Vec::new(),
+        };
         self.drive(
             services,
             vault,
             Flow::Unsaved {
                 input: Box::new(input),
-                based_on,
+                based_on: based_on.map(|saved| saved.id),
                 typed,
+                on_file,
                 rounds: 0,
                 pending_key: None,
             },
@@ -599,7 +613,7 @@ impl ConnectFlows {
                 .await
             }
             saved => {
-                self.start_unsaved(services, vault, submit.input, saved.map(|p| p.id), typed)
+                self.start_unsaved(services, vault, submit.input, saved, typed)
                     .await
             }
         }
@@ -750,6 +764,7 @@ impl ConnectFlows {
                 input,
                 based_on,
                 typed,
+                on_file,
                 rounds,
                 ..
             } => {
@@ -789,6 +804,7 @@ impl ConnectFlows {
                                     input,
                                     based_on,
                                     typed,
+                                    on_file,
                                     rounds: rounds + 1,
                                     pending_key: Some((host, port, presented_key)),
                                 });
@@ -798,6 +814,11 @@ impl ConnectFlows {
                                     fingerprints,
                                     server,
                                 })
+                            }
+                            crate::connect_flow::ConnectStep::AskSecret { secret, .. }
+                                if !typed.has(secret) && !on_file.contains(&secret) =>
+                            {
+                                Err(CmdError::SecretRequired { secret })
                             }
                             _ => Err(error),
                         }
