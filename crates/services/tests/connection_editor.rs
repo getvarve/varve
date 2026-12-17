@@ -380,3 +380,72 @@ async fn an_editor_test_with_a_wrong_password_shows_the_refusal() -> TestResult 
     assert!(message.contains("password"), "{message}");
     Ok(())
 }
+
+#[tokio::test]
+async fn opening_another_database_needs_its_name() -> TestResult {
+    let f = fixture("database-name")?;
+    let profile =
+        saved(save_connection_form(&f.services, &f.vault, None, &pg_form("PG 18")).await)?;
+    let result = f
+        .flows
+        .start_saved(
+            &f.services,
+            &f.vault,
+            &profile.id,
+            Purpose::OpenDatabase("  ".into()),
+            &Default::default(),
+            true,
+        )
+        .await;
+    assert!(
+        matches!(result, Err(CmdError::Invalid { .. })),
+        "{result:?}"
+    );
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "needs PostgreSQL 18 of dev/docker-compose.yml"]
+async fn opening_another_database_asks_for_the_password_and_connects_to_it() -> TestResult {
+    let f = fixture("other-database")?;
+    let profile =
+        saved(save_connection_form(&f.services, &f.vault, None, &pg_form("PG 18")).await)?;
+    let first = f
+        .flows
+        .start_saved(
+            &f.services,
+            &f.vault,
+            &profile.id,
+            Purpose::OpenDatabase("postgres".into()),
+            &Default::default(),
+            true,
+        )
+        .await?;
+    let FlowStep::AskSecret {
+        flow_id,
+        secret: SecretKindName::DbPassword,
+        ..
+    } = first
+    else {
+        return Err(format!("expected a password prompt, got {first:?}").into());
+    };
+    let done = f
+        .flows
+        .answer(
+            &f.services,
+            &f.vault,
+            flow_id,
+            Answer::Secret {
+                value: SecretInputText("varve_dev".into()),
+                save: false,
+            },
+        )
+        .await?;
+    let FlowStep::Connected { session, .. } = done else {
+        return Err(format!("expected a session, got {done:?}").into());
+    };
+    assert_eq!(session.connection_id, profile.id);
+    assert_eq!(session.database.as_deref(), Some("postgres"));
+    f.services.close_session(&session.id).await?;
+    Ok(())
+}

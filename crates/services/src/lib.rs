@@ -16,6 +16,7 @@ pub mod display;
 pub mod keychain_cleanup;
 pub mod m2;
 pub mod mcp;
+pub mod object_tree;
 pub mod present;
 pub mod query_runs;
 pub mod query_view;
