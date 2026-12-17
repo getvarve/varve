@@ -4,7 +4,7 @@
 //   node crates/services/tests/fixtures/sql_syntax.mjs
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { URL, fileURLToPath } from 'node:url';
 
 const ui = createRequire(new URL('../../../../packages/ui/package.json', import.meta.url));
 const langSqlPath = ui.resolve('@codemirror/lang-sql');
