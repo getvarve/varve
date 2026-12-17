@@ -119,6 +119,8 @@ pub struct HistoryEntry {
     pub duration: Option<String>,
     /// The statement, when it was recorded.
     pub statement: Option<String>,
+    /// What was done (`query.executed`), shown when there is no statement.
+    pub action: String,
 }
 
 /// The history entry of an activity event.
@@ -134,6 +136,7 @@ pub fn history_entry(event: &ActivityEvent) -> HistoryEntry {
             .get("statement")
             .and_then(|s| s.as_str())
             .map(str::to_owned),
+        action: event.action.clone(),
     }
 }
 

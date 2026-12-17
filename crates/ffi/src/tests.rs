@@ -498,6 +498,7 @@ fn swift_fixtures_match_the_answers() {
             outcome: varve_activity::Outcome::Success,
             duration: Some("38 ms".into()),
             statement: Some("SELECT 1".into()),
+            action: "query.executed".into(),
         }] }),
     ));
     let save = json!({ "form": { "name": "Fixture query", "sql": "SELECT 1", "tags": "a", "folderId": "" } })
