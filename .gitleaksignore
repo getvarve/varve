@@ -41,3 +41,6 @@ d44f0c367b863a8804924a62e7d37c796c34adb0:crates/driver/src/tls_key.rs:private-ke
 3b585604bc69d3da4489389c97dc8858213681a5:crates/activity/tests/audit_regressions.rs:curl-auth-user:4883
 3b585604bc69d3da4489389c97dc8858213681a5:crates/activity/tests/audit_regressions.rs:generic-api-key:14508
 3b585604bc69d3da4489389c97dc8858213681a5:crates/activity/tests/audit_regressions.rs:generic-api-key:7160
+
+# The test key in a Swift contract fixture: a SHA-256 of a demo form without any secret, written by the ffi tests.
+39f700d1693c40e9e9340b1785d33fbf6b9b25bd:macos/Tests/VarveKitTests/Fixtures/connection_form_check.json:generic-api-key:8
