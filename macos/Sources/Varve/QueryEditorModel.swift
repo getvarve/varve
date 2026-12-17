@@ -67,6 +67,8 @@ final class QueryEditorModel {
         var partial: [String]
         /// The session was gone.
         var lost: Bool
+        /// The user cancelled the run: shown as a message, not as an error.
+        var cancelled = false
     }
 
     struct Confirmation: Identifiable {
@@ -196,7 +198,8 @@ final class QueryEditorModel {
                 elapsed: nil,
                 error: failed.error,
                 partial: failed.partial,
-                lost: failed.lost
+                lost: failed.lost,
+                cancelled: failed.cancelled
             ))
             shownResult = nil
             // The text may have changed while the query ran; the mark is for the text it ran.

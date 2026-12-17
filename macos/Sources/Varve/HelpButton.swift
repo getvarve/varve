@@ -69,3 +69,51 @@ struct SheetTitle: View {
             .accessibilityAddTraits(.isHeader)
     }
 }
+
+/// A form row with a bordered field: its label, the label's question mark, and its validation
+/// error under it. The connection editor and the app's sheets draw their fields with it.
+struct FormField<Content: View>: View {
+    let label: String
+    let help: String?
+    let issue: String?
+    @ViewBuilder let content: Content
+
+    init(_ label: String, help: String? = nil, issue: String? = nil, @ViewBuilder content: () -> Content) {
+        self.label = label
+        self.help = help
+        self.issue = issue
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            LabeledContent {
+                content
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+            } label: {
+                HelpLabel(label, help: help)
+            }
+            if let issue {
+                FieldIssue(issue)
+            }
+        }
+    }
+}
+
+/// A validation error under its field.
+struct FieldIssue: View {
+    let message: String
+
+    init(_ message: String) {
+        self.message = message
+    }
+
+    var body: some View {
+        Text(message)
+            .font(.callout)
+            .foregroundStyle(.red)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .accessibilityLabel("Error: \(message)")
+    }
+}

@@ -216,7 +216,7 @@ private struct ResultsBar: View {
     }
 
     private var messagesLabel: String {
-        outcome.error == nil ? "Messages" : "Error"
+        outcome.error == nil || outcome.cancelled ? "Messages" : "Error"
     }
 
     private func label(of result: ResultView, at index: Int) -> String {
@@ -405,7 +405,13 @@ private struct MessagesView: View {
 
     var body: some View {
         List {
-            if let error = outcome.error {
+            if outcome.cancelled {
+                Section {
+                    Label("The query was cancelled.", systemImage: "stop.circle")
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 4)
+                }
+            } else if let error = outcome.error {
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
                         Label(error.title, systemImage: "exclamationmark.octagon.fill")
@@ -423,15 +429,16 @@ private struct MessagesView: View {
                                 .foregroundStyle(.secondary)
                                 .textSelection(.enabled)
                         }
-                        if let code = error.code {
-                            Text(code)
-                                .font(.caption.monospaced())
-                                .foregroundStyle(.secondary)
-                        }
                         if let mark = model.mark {
                             Text("Line \(mark.line), column \(mark.column)")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                        }
+                        if let code = error.code {
+                            Text(codeLabel(code))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
                         }
                         if outcome.lost {
                             Text("The connection was lost. Run again to connect.")
@@ -463,12 +470,21 @@ private struct MessagesView: View {
                     }
                 }
             }
-            if outcome.error == nil, outcome.notices.isEmpty {
+            if outcome.error == nil, !outcome.cancelled, outcome.notices.isEmpty {
                 Section {
                     Text(doneSentence)
                         .foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+
+    /// The server's error code with what kind of code it is.
+    private func codeLabel(_ code: String) -> String {
+        switch model.connectionId.flatMap({ app.connection($0)?.engine }) {
+        case .postgres: "SQLSTATE \(code)"
+        case .mysql, .mariadb: "Error \(code)"
+        case .redis, nil: "Error code \(code)"
         }
     }
 
@@ -669,23 +685,24 @@ private struct SaveQuerySheet: View {
             SheetTitle("Save query")
             Form {
                 Section {
-                    TextField("Name", text: $request.form.name)
-                    issue("name")
+                    FormField("Name", issue: issue("name")) {
+                        TextField("Name", text: $request.form.name)
+                    }
                     Picker("Folder", selection: $request.form.folderId) {
                         Text("Top level").tag("")
                         ForEach(app.folderChoices, id: \.id) { folder in
                             Text(String(repeating: "    ", count: folder.depth) + folder.name).tag(folder.id)
                         }
                     }
-                    TextField(text: $request.form.tags) {
-                        HelpLabel("Tags", help: "Separate tags with commas.")
+                    FormField("Tags", help: "Separate tags with commas.", issue: issue("tags")) {
+                        TextField("Tags", text: $request.form.tags)
                     }
-                    issue("tags")
-                }
-                if let connectionId = model.connectionId, let connection = app.connection(connectionId) {
-                    Section {
-                        Text("Attached to \(connection.name). The query also appears under that connection in the sidebar.")
-                            .foregroundStyle(.secondary)
+                    if let connectionId = model.connectionId, let connection = app.connection(connectionId) {
+                        LabeledContent {
+                            Text(connection.name)
+                        } label: {
+                            HelpLabel("Connection", help: "The query also appears under this connection in the sidebar.")
+                        }
                     }
                 }
                 if let problem = problem {
@@ -727,12 +744,8 @@ private struct SaveQuerySheet: View {
         request.issues.removeAll { $0.field == field }
     }
 
-    @ViewBuilder
-    private func issue(_ field: String) -> some View {
-        if let message = request.issues.first(where: { $0.field == field })?.message {
-            Text(message)
-                .foregroundStyle(.red)
-        }
+    private func issue(_ field: String) -> String? {
+        request.issues.first(where: { $0.field == field })?.message
     }
 
     private func submit() {

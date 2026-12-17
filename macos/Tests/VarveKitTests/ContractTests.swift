@@ -167,6 +167,7 @@ import Testing
         #expect(failed.partial == ["Statement 1 completed before the failure."])
         #expect(failed.results.count == 1)
         #expect(!failed.lost)
+        #expect(!failed.cancelled)
     }
 
     @Test func readsAConfirmation() throws {

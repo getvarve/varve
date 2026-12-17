@@ -142,6 +142,8 @@ public enum RunView: Decodable, Sendable {
         public var partial: [String]
         /// The session is gone: connect again.
         public var lost: Bool
+        /// The user cancelled the run.
+        public var cancelled: Bool
     }
 
     public struct Confirm: Decodable, Sendable {

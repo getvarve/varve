@@ -69,11 +69,12 @@ private struct SidebarRow: View {
                             .frame(width: 6, height: 6)
                             .accessibilityLabel("Connected")
                     }
+                    Spacer(minLength: 6)
+                    EnvironmentWord(environment: connection.environment)
                 }
             } icon: {
                 Image(systemName: node.symbol)
             }
-            .badge(environmentBadge(connection.environment))
             .help("\(model.display?.engine(connection.engine)?.name ?? connection.engine.rawValue), \(address)")
         case .query(_, let query, _):
             Label(query.name, systemImage: node.symbol)
@@ -90,11 +91,19 @@ private struct SidebarRow: View {
             }
         }
     }
+}
 
-    /// The environment's short word at the end of the row, in its own color.
-    private func environmentBadge(_ environment: ConnectionEnvironment) -> Text {
-        let word = model.display?.environment(environment)?.tag ?? environment.rawValue.capitalized
-        return Text(word).foregroundStyle(environment.tint)
+/// The environment's short word at the end of a connection's row, in its own colour; on the
+/// selected row in the selection's text colour, as the system draws secondary text there.
+private struct EnvironmentWord: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.backgroundProminence) private var prominence
+    let environment: ConnectionEnvironment
+
+    var body: some View {
+        Text(model.display?.environment(environment)?.tag ?? environment.rawValue.capitalized)
+            .font(.caption)
+            .foregroundStyle(prominence == .increased ? AnyShapeStyle(.secondary) : AnyShapeStyle(environment.tint))
     }
 }
 
@@ -135,11 +144,13 @@ private struct SidebarMenu: View {
 /// The environment's word in its own color, for the detail pane.
 struct EnvironmentTag: View {
     @Environment(AppModel.self) private var model
+    /// Increased on a selected row: the label then takes the selection's text colour.
+    @Environment(\.backgroundProminence) private var prominence
     let environment: ConnectionEnvironment
 
     var body: some View {
         Text(model.display?.environment(environment)?.label ?? environment.rawValue)
-            .foregroundStyle(environment.tint)
+            .foregroundStyle(prominence == .increased ? AnyShapeStyle(.secondary) : AnyShapeStyle(environment.tint))
             .help(model.display?.environment(environment)?.help ?? "")
     }
 }
