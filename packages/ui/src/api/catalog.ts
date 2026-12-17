@@ -120,6 +120,8 @@ export interface ObjectSummary {
   rowEstimate: number | null;
   /** Size on disk in bytes (data, TOAST and indexes), for the same objects as `rowEstimate`. */
   sizeBytes: number | null;
+  /** The words of `detail` without its figures, for an interface that writes those itself; unused here. */
+  note?: string | null;
 }
 
 /** `KindCount` in crates/catalog/src/model.rs. */

@@ -223,10 +223,13 @@ async fn blocking<T: Send + 'static>(
 }
 
 /// What a connect is for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Purpose {
     /// Open a session.
     Open,
+    /// Open a session on another database of a PostgreSQL profile (the
+    /// object browser reads each database through a session of its own).
+    OpenDatabase(String),
     /// Test the saved profile.
     Test,
 }
@@ -686,10 +689,21 @@ impl ConnectFlows {
             } => {
                 let request = attempt.request(vault)?;
                 let id = attempt.profile().id.clone();
-                let result = match purpose {
+                let result = match &purpose {
                     Purpose::Open => services
                         .open_session_for(
                             &id,
+                            request.typed_for,
+                            request.password,
+                            request.ssh_secret,
+                            request.tls_passphrase,
+                        )
+                        .await
+                        .map(|session| Done::Session(Box::new(session))),
+                    Purpose::OpenDatabase(database) => services
+                        .open_database_session_for(
+                            &id,
+                            database,
                             request.typed_for,
                             request.password,
                             request.ssh_secret,

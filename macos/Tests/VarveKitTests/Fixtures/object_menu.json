@@ -1,0 +1,23 @@
+{
+  "ok": {
+    "defaultAction": "data",
+    "doubleClickExpands": false,
+    "items": [
+      {
+        "id": "copyName",
+        "label": "Copy name",
+        "separatorBefore": false
+      },
+      {
+        "id": "copyQualified",
+        "label": "Copy qualified name",
+        "separatorBefore": false
+      },
+      {
+        "id": "refresh",
+        "label": "Refresh",
+        "separatorBefore": false
+      }
+    ]
+  }
+}

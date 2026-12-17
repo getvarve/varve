@@ -1,0 +1,27 @@
+{
+  "ok": {
+    "capabilities": {
+      "editable": [
+        "table"
+      ],
+      "engine": "postgres",
+      "features": [],
+      "kinds": [
+        "table"
+      ]
+    },
+    "capabilitiesError": "Could not read what this server supports.",
+    "choice": "public",
+    "choices": [
+      {
+        "name": "public",
+        "system": false
+      }
+    ],
+    "database": "shop",
+    "engine": "postgres",
+    "pickerLabel": "Schema",
+    "sessionId": "0190f0aa-0000-7000-8000-000000000002",
+    "status": "ready"
+  }
+}

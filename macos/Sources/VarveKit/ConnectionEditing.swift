@@ -299,9 +299,11 @@ public extension Core {
         try await call("connection_form_test", FormRequest(id: id, form: form))
     }
 
-    /// Connects saved connection `id`; typed secrets are kept for this app run.
-    static func connect(_ id: String, purpose: ConnectPurpose = .open) async throws -> ConnectStep {
-        try await call("connect_start", ConnectStart(connectionId: id, purpose: purpose))
+    /// Connects saved connection `id`; typed secrets are kept for this app run. With `database`,
+    /// opens the session on that database (the object browser's sessions on other PostgreSQL
+    /// databases).
+    static func connect(_ id: String, purpose: ConnectPurpose = .open, database: String? = nil) async throws -> ConnectStep {
+        try await call("connect_start", ConnectStart(connectionId: id, purpose: purpose, database: database))
     }
 
     static func answerConnect(flowId: UInt64, secret: String, save: Bool) async throws -> ConnectStep {
@@ -367,6 +369,7 @@ private struct SwitchEngineRequest: Encodable, Sendable {
 private struct ConnectStart: Encodable, Sendable {
     var connectionId: String
     var purpose: ConnectPurpose
+    var database: String?
 }
 
 private struct ConnectAnswer: Encodable, Sendable {

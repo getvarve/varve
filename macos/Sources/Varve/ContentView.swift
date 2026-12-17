@@ -52,7 +52,9 @@ private struct DetailView: View {
                 description: Text(message)
             )
         case .ready:
-            if let key = model.selection, let node = model.node(for: key) {
+            if let object = model.selectedObject {
+                ObjectDetail(node: object.node, engine: model.connection(object.node.connectionId)?.engine)
+            } else if let key = model.selection, let node = model.node(for: key) {
                 switch node {
                 case .folder(_, let folder, let children):
                     FolderDetail(folder: folder, children: children)
@@ -71,6 +73,24 @@ private struct DetailView: View {
                 }
             } else {
                 ContentUnavailableView("Nothing selected", systemImage: "sidebar.left")
+            }
+        }
+    }
+}
+
+/// An object node shows the overview of the schema (or MySQL database) it is in. A table's own
+/// view comes with table data (phase 5) and the designers (phase 6); until then the pane keeps
+/// showing where the object is. Server objects and tools have no overview yet.
+private struct ObjectDetail: View {
+    let node: ObjectNode
+    let engine: Engine?
+
+    var body: some View {
+        if let target = OverviewTarget(node: node, engine: engine) {
+            OverviewScreen(target: target)
+        } else {
+            ContentUnavailableView {
+                Label(node.name, systemImage: node.symbol)
             }
         }
     }

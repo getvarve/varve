@@ -2,49 +2,121 @@ import SwiftUI
 import VarveKit
 
 /// The system sidebar: edge to edge, the system's selection, section headers and fold button.
-/// Rows show SF Symbols in the sidebar's tint and plain counts; the footer is a plain row.
+/// Rows show SF Symbols in the sidebar's tint and plain counts; the footer is a plain row. The
+/// rows come from the core (folders, connections, saved queries and the connections' objects);
+/// this view draws them and opens and closes them.
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.appearsActive) private var appearsActive
+    /// Rows run on below the visible part of the list: the footer's hairline shows.
+    @State private var rowsBelow = false
 
     var body: some View {
         @Bindable var model = model
-        List(selection: $model.selection) {
+        // The footer sits under the list, not over it, so it stands on the sidebar's own ground
+        // with no bar of its own; a hairline marks it while rows run on below.
+        VStack(spacing: 0) {
+            list
+            if rowsBelow {
+                Divider()
+            }
+            footer
+        }
+        .searchable(text: $model.filter, placement: .sidebar, prompt: "Filter")
+    }
+
+    private var list: some View {
+        @Bindable var model = model
+        return List(selection: $model.selection) {
             if model.isReady {
                 Section("Personal") {
-                    if model.shownTree.isEmpty, !model.filter.isEmpty {
+                    if model.sidebar.isEmpty, !model.filterText.isEmpty {
                         Text("Nothing matches “\(model.filter)”")
                             .foregroundStyle(.secondary)
                             .selectionDisabled()
                     }
-                    OutlineGroup(model.shownTree, children: \.children) { node in
-                        SidebarRow(node: node)
-                            .tag(node.key)
-                            .contextMenu { SidebarMenu(node: node) }
+                    ForEach(model.sidebar) { item in
+                        SidebarNode(item: item)
                     }
                 }
             }
         }
         .listStyle(.sidebar)
-        .searchable(text: $model.filter, placement: .sidebar, prompt: "Filter")
-        .safeAreaInset(edge: .bottom) {
-            // Looks like the rows above it: primary text and an icon in the sidebar's tint, both
-            // dimmed like the rows while the window is in the background.
-            Button { model.beginNewFolder() } label: {
-                Label {
-                    Text("New folder")
-                        .foregroundStyle(appearsActive ? .primary : .secondary)
-                } icon: {
-                    Image(systemName: "folder.badge.plus")
-                        .foregroundStyle(appearsActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(.rect)
+        .contextMenu(forSelectionType: String.self) { keys in
+            if let key = keys.first, let item = model.sidebarItem(key) {
+                SidebarMenu(item: item)
             }
-            .buttonStyle(.plain)
-            .disabled(!model.isReady)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
+        } primaryAction: { keys in
+            if let key = keys.first, let item = model.sidebarItem(key) {
+                activate(item)
+            }
+        }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.visibleRect.maxY < geometry.contentSize.height - 1
+        } action: { _, below in
+            rowsBelow = below
+        }
+    }
+
+    /// Looks like the rows above it: primary text and an icon in the sidebar's tint, both dimmed
+    /// like the rows while the window is in the background.
+    private var footer: some View {
+        Button { model.beginNewFolder() } label: {
+            Label {
+                Text("New folder")
+                    .foregroundStyle(appearsActive ? .primary : .secondary)
+            } icon: {
+                Image(systemName: "folder.badge.plus")
+                    .foregroundStyle(appearsActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(!model.isReady)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+    }
+
+    /// Return or a double click: an object runs its default action unless the row opens
+    /// instead; folders, connections and groups open or close.
+    private func activate(_ item: SidebarItem) {
+        switch item.kind {
+        case .object(let node, let menu):
+            if !menu.doubleClickExpands, let action = menu.defaultAction {
+                model.runObjectAction(action, on: node)
+            } else {
+                model.setExpanded(item, !item.expanded)
+            }
+        case .folder, .connection:
+            model.setExpanded(item, !item.expanded)
+        case .query, .status:
+            break
+        }
+    }
+}
+
+/// A row and, when it is open, the rows under it.
+private struct SidebarNode: View {
+    @Environment(AppModel.self) private var model
+    let item: SidebarItem
+
+    var body: some View {
+        if item.expandable {
+            DisclosureGroup(isExpanded: Binding(get: { item.expanded }, set: { model.setExpanded(item, $0) })) {
+                ForEach(item.children) { child in
+                    SidebarNode(item: child)
+                }
+            } label: {
+                SidebarRow(item: item)
+            }
+            .tag(item.key)
+        } else if case .status = item.kind {
+            SidebarRow(item: item)
+                .selectionDisabled()
+        } else {
+            SidebarRow(item: item)
+                .tag(item.key)
         }
     }
 }
@@ -52,14 +124,14 @@ struct SidebarView: View {
 /// One row of the tree.
 private struct SidebarRow: View {
     @Environment(AppModel.self) private var model
-    let node: TreeNode
+    let item: SidebarItem
 
     var body: some View {
-        switch node {
-        case .folder(_, let folder, _):
-            Label(folder.name, systemImage: node.symbol)
-                .badge(connectionCount(in: node))
-        case .connection(_, let connection, let address, _):
+        switch item.kind {
+        case .folder(let folder, let connections):
+            Label(folder.name, systemImage: "folder")
+                .badge(connections)
+        case .connection(let connection, let address):
             Label {
                 HStack(spacing: 5) {
                     Text(connection.name)
@@ -70,22 +142,166 @@ private struct SidebarRow: View {
                     EnvironmentWord(environment: connection.environment)
                 }
             } icon: {
-                Image(systemName: node.symbol)
+                Image(systemName: connection.engine == .redis ? "square.stack.3d.up" : "cylinder")
             }
             .help("\(model.display?.engine(connection.engine)?.name ?? connection.engine.rawValue), \(address)")
-        case .query(_, let query, _):
-            Label(query.name, systemImage: node.symbol)
+        case .query(let query, _):
+            Label(query.name, systemImage: "doc.text")
+        case .object(let node, _):
+            ObjectRow(node: node)
+        case .status(let owner, let connectionId, let state, _):
+            StatusRow(ownerKey: owner, connectionId: connectionId, state: state)
         }
     }
+}
 
-    /// The connections in a folder and its subfolders, as a plain count.
-    private func connectionCount(in node: TreeNode) -> Int {
-        (node.children ?? []).reduce(0) { total, child in
-            switch child {
-            case .folder: total + connectionCount(in: child)
-            case .connection: total + 1
-            case .query: total
+/// A node of a connection's objects: its name, a group's count, and its hint (the catalog's
+/// short detail with figures in the system's format, then its flags).
+private struct ObjectRow: View {
+    let node: ObjectNode
+
+    var body: some View {
+        Label {
+            HStack(spacing: 5) {
+                // The name keeps its room; the detail at the end gives way first.
+                Text(node.name)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                if let count = node.count, node.type == .group {
+                    Text("(\(count.formatted()))")
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                Spacer(minLength: 6)
+                if node.type == .redisDb, let keys = node.keys, let count = UInt64(keys) {
+                    Text("\(ObjectFigures.rows(count)) keys")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                } else if let hint = node.hint() {
+                    // Cut in the middle: the end holds the flags (`not null`).
+                    Text(hint)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(hint)
+                }
             }
+        } icon: {
+            Image(systemName: node.symbol)
+        }
+        .help(node.comment ?? "")
+    }
+}
+
+/// Stands for children that are not there: not browsed yet, loading, nothing, or a failure with
+/// the button that fixes it.
+private struct StatusRow: View {
+    @Environment(AppModel.self) private var model
+    let ownerKey: String
+    let connectionId: String
+    let state: ObjectStatus
+
+    var body: some View {
+        HStack(spacing: 6) {
+            switch state {
+            case .idle:
+                Text("Browse objects")
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 6)
+                Button("Connect") { Task { await model.browse(connectionId) } }
+                    .controlSize(.small)
+            case .loading(let message):
+                ProgressView()
+                    .controlSize(.mini)
+                Text(message)
+                    .foregroundStyle(.secondary)
+            case .empty:
+                Text("Nothing here")
+                    .foregroundStyle(.secondary)
+            case .error(let title, let message, let reconnect):
+                Label("\(title): \(message)", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.red)
+                    .lineLimit(2)
+                    .help("\(title): \(message)")
+                Spacer(minLength: 6)
+                Button(reconnect ? "Reconnect" : "Retry") {
+                    let root = ownerKey == "objects:\(connectionId)"
+                    Task { await model.retryObjects(connectionId, key: root ? nil : ownerKey) }
+                }
+                .controlSize(.small)
+            }
+        }
+        .font(.callout)
+    }
+}
+
+/// The actions of a row's context menu.
+private struct SidebarMenu: View {
+    @Environment(AppModel.self) private var model
+    let item: SidebarItem
+
+    var body: some View {
+        switch item.kind {
+        case .connection(let connection, _):
+            if model.session(of: connection.id) != nil {
+                Button("Disconnect") { Task { await model.disconnect(connection.id) } }
+            } else {
+                Button("Connect") { Task { await model.connect(connection) } }
+                    .disabled(model.connecting.contains(connection.id))
+            }
+            if connection.engine != .redis {
+                Divider()
+                Button("Open overview") { Task { await model.openOverview(connection) } }
+            }
+            Divider()
+            if model.isBrowsing(connection.id) {
+                Button("Refresh objects") { Task { await model.refreshObjects(connection.id, key: nil) } }
+                if connection.engine != .redis {
+                    let shown = model.includesSystemObjects(connection)
+                    Button(shown ? "Hide system objects" : "Show system objects") {
+                        Task { await model.setIncludeSystemObjects(connection.id, !shown) }
+                    }
+                }
+                Button("Close object browser") { Task { await model.stopBrowsing(connection.id) } }
+            } else {
+                Button("Browse objects") { model.setExpanded(item, true) }
+            }
+            Divider()
+            Button("Edit…") { model.beginEdit(connection.id) }
+            Button("Duplicate") { Task { await model.duplicate(connection.id) } }
+            Divider()
+            Button("Delete…", role: .destructive) { model.deleting = connection }
+        case .folder:
+            Button("New connection…") {
+                model.selection = item.key
+                model.beginNewConnection()
+            }
+            Button("New folder…") {
+                model.selection = item.key
+                model.beginNewFolder()
+            }
+        case .object(let node, let menu):
+            ObjectMenuItems(node: node, menu: menu)
+        case .query, .status:
+            EmptyView()
+        }
+    }
+}
+
+/// The entries of an object node's menu, as the core lists them.
+struct ObjectMenuItems: View {
+    @Environment(AppModel.self) private var model
+    let node: ObjectNode
+    let menu: ObjectMenu
+
+    var body: some View {
+        ForEach(menu.items) { entry in
+            if entry.separatorBefore {
+                Divider()
+            }
+            Button(entry.label) { model.runObjectAction(entry.id, on: node) }
         }
     }
 }
@@ -117,39 +333,6 @@ private struct EnvironmentWord: View {
     }
 }
 
-/// The actions of a row's context menu.
-private struct SidebarMenu: View {
-    @Environment(AppModel.self) private var model
-    let node: TreeNode
-
-    var body: some View {
-        switch node {
-        case .connection(_, let connection, _, _):
-            if model.session(of: connection.id) != nil {
-                Button("Disconnect") { Task { await model.disconnect(connection.id) } }
-            } else {
-                Button("Connect") { Task { await model.connect(connection) } }
-                    .disabled(model.connecting.contains(connection.id))
-            }
-            Divider()
-            Button("Edit…") { model.beginEdit(connection.id) }
-            Button("Duplicate") { Task { await model.duplicate(connection.id) } }
-            Divider()
-            Button("Delete…", role: .destructive) { model.deleting = connection }
-        case .folder:
-            Button("New connection…") {
-                model.selection = node.key
-                model.beginNewConnection()
-            }
-            Button("New folder…") {
-                model.selection = node.key
-                model.beginNewFolder()
-            }
-        case .query:
-            EmptyView()
-        }
-    }
-}
 
 /// The environment's word in its own color, for the detail pane.
 struct EnvironmentTag: View {
@@ -185,6 +368,57 @@ extension TreeNode {
         case .connection(_, let connection, _, _):
             connection.engine == .redis ? "square.stack.3d.up" : "cylinder"
         case .query: "doc.text"
+        }
+    }
+}
+
+extension ObjectNode {
+    /// The SF Symbol of the node, by what it is.
+    var symbol: String {
+        switch type {
+        case .database, .redisDb: "cylinder"
+        case .schema: "square.grid.3x3"
+        case .group: "folder"
+        case .section: "server.rack"
+        case .panel: "waveform.path.ecg"
+        case .action:
+            switch action {
+            case "keys": "key"
+            case "console": "terminal"
+            case "notify": "bell"
+            case "pubsub": "dot.radiowaves.left.and.right"
+            default: "wrench.and.screwdriver"
+            }
+        case .object: Self.symbol(of: objectKind ?? "")
+        }
+    }
+
+    /// The SF Symbol of an object kind (`table`, `materializedView`).
+    static func symbol(of kind: String) -> String {
+        switch kind {
+        case "database": "cylinder"
+        case "schema": "square.grid.3x3"
+        case "table": "tablecells"
+        case "partitionedTable", "partition": "rectangle.split.3x1"
+        case "view": "eye"
+        case "materializedView": "square.stack.3d.down.right"
+        case "column": "rectangle.split.1x2"
+        case "index": "list.bullet.indent"
+        case "constraint": "lock"
+        case "sequence": "number"
+        case "function", "procedure", "aggregate": "function"
+        case "trigger", "eventTrigger": "bolt"
+        case "enumType", "compositeType", "domain", "rangeType", "collation": "textformat"
+        case "extension": "puzzlepiece.extension"
+        case "rule": "arrow.triangle.branch"
+        case "policy": "checkmark.shield"
+        case "publication", "subscription": "dot.radiowaves.left.and.right"
+        case "foreignDataWrapper", "foreignServer", "foreignTable": "link"
+        case "tablespace": "externaldrive"
+        case "cast", "operator": "plus.forwardslash.minus"
+        case "event": "calendar.badge.clock"
+        case "package", "packageBody": "shippingbox"
+        default: "doc"
         }
     }
 }

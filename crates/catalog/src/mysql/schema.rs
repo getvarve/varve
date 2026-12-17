@@ -97,6 +97,7 @@ fn database_summary(db: &MyDatabase) -> ObjectSummary {
         flags.push("encrypted".to_owned());
     }
     ObjectSummary {
+        note: None,
         object: crate::model::ObjectRef {
             kind: ObjectKind::Database,
             database: Some(db.name.clone()),
@@ -224,6 +225,7 @@ fn table_summary(table: &MyTable) -> ObjectSummary {
     if table.system_versioning.is_some() {
         flags.push("system versioned".to_owned());
     }
+    let note = table.engine.clone();
     let mut detail = table.engine.clone().unwrap_or_default();
     if let Some(rows) = table.row_estimate {
         if !detail.is_empty() {
@@ -238,6 +240,7 @@ fn table_summary(table: &MyTable) -> ObjectSummary {
         detail.push_str(&human_size(data.saturating_add(index)));
     }
     ObjectSummary {
+        note,
         object: object_ref(ObjectKind::Table, &table.database, None, &table.name),
         comment: table.comment.clone(),
         detail: (!detail.is_empty()).then_some(detail),
@@ -851,6 +854,7 @@ pub(crate) fn column_summary(database: &str, column: &MyColumn) -> ObjectSummary
         flags.push("json".to_owned());
     }
     ObjectSummary {
+        note: None,
         object: object_ref(
             ObjectKind::Column,
             database,
@@ -1029,6 +1033,7 @@ pub(crate) fn index_summary(database: &str, index: &MyIndex) -> ObjectSummary {
         None => format!("({})", parts.join(", ")),
     };
     ObjectSummary {
+        note: None,
         object: object_ref(ObjectKind::Index, database, Some(&index.table), &index.name),
         comment: index.comment.clone(),
         detail: Some(detail),
@@ -1320,6 +1325,7 @@ pub(crate) fn constraint_summary(database: &str, c: &MyConstraint) -> ObjectSumm
         (None, None) => Some(format!("({})", c.columns.join(", "))),
     };
     ObjectSummary {
+        note: None,
         object: object_ref(ObjectKind::Constraint, database, Some(&c.table), &c.name),
         comment: None,
         detail,
@@ -1474,6 +1480,7 @@ pub(crate) fn find_partition(partitioning: &MyPartitioning, name: &str) -> Optio
 
 /// Summary of a partition or subpartition.
 pub(crate) fn partition_summary(database: &str, p: &MyPartition) -> ObjectSummary {
+    let note = p.values.clone();
     let mut detail = p.values.clone().unwrap_or_default();
     if let Some(rows) = p.rows {
         if !detail.is_empty() {
@@ -1482,6 +1489,7 @@ pub(crate) fn partition_summary(database: &str, p: &MyPartition) -> ObjectSummar
         detail.push_str(&format!("~{rows} rows"));
     }
     ObjectSummary {
+        note,
         object: object_ref(ObjectKind::Partition, database, Some(&p.table), &p.name),
         comment: p.comment.clone(),
         detail: (!detail.is_empty()).then_some(detail),
@@ -1599,6 +1607,7 @@ pub(crate) async fn load_triggers(
 /// Summary of a trigger.
 pub(crate) fn trigger_summary(t: &MyTrigger) -> ObjectSummary {
     ObjectSummary {
+        note: None,
         object: object_ref(ObjectKind::Trigger, &t.database, Some(&t.table), &t.name),
         comment: None,
         detail: Some(format!("{} {} ON {}", t.timing, t.event, t.table)),
@@ -1614,6 +1623,44 @@ pub(crate) fn trigger_summary(t: &MyTrigger) -> ObjectSummary {
 mod tests {
     use super::*;
     use varve_driver::{ExecOutput, StatementResult, Value};
+
+    #[test]
+    fn table_and_partition_notes_leave_the_figures_out() {
+        let table: MyTable = serde_json::from_value(serde_json::json!({
+            "database": "shop", "name": "orders", "tableType": "BASE TABLE",
+            "engine": "InnoDB", "rowFormat": null, "autoIncrement": null, "collation": null,
+            "charset": null, "comment": null, "createOptions": null, "rowEstimate": 5000,
+            "avgRowLength": null, "dataLength": 16384, "indexLength": 0, "dataFree": null,
+            "created": null, "updated": null, "systemVersioning": null, "periods": [],
+            "columns": [], "indexes": [], "constraints": [], "partitioning": null,
+            "triggers": [], "system": false
+        }))
+        .unwrap_or_else(|e| panic!("{e}"));
+        let summary = table_summary(&table);
+        assert_eq!(
+            summary.detail.as_deref(),
+            Some("InnoDB, ~5000 rows, 16.0 KB")
+        );
+        assert_eq!(summary.note.as_deref(), Some("InnoDB"));
+        assert_eq!(
+            (summary.row_estimate, summary.size_bytes),
+            (Some(5000), Some(16384))
+        );
+
+        let partition: MyPartition = serde_json::from_value(serde_json::json!({
+            "table": "orders", "name": "p0", "partition": null, "position": 1,
+            "method": "RANGE", "expression": "id", "description": "10",
+            "values": "VALUES LESS THAN (10)", "rows": 12, "dataLength": null,
+            "indexLength": null, "comment": null, "tablespace": null, "subpartitions": []
+        }))
+        .unwrap_or_else(|e| panic!("{e}"));
+        let summary = partition_summary("shop", &partition);
+        assert_eq!(
+            summary.detail.as_deref(),
+            Some("VALUES LESS THAN (10), ~12 rows")
+        );
+        assert_eq!(summary.note.as_deref(), Some("VALUES LESS THAN (10)"));
+    }
 
     fn server(engine: varve_core::Engine, major: u32, minor: u32, patch: u32) -> ServerInfo {
         ServerInfo {

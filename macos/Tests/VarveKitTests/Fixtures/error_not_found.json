@@ -1,6 +1,7 @@
 {
   "error": {
     "kind": "notFound",
+    "lostSession": false,
     "message": "connection `gone` does not exist",
     "presented": {
       "message": "connection `gone` does not exist",

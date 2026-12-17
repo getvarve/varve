@@ -289,7 +289,158 @@ import Testing
         }
     }
 
+    @Test func aLostSessionSaysSo() throws {
+        let text = #"{"error":{"kind":"session","error":{"kind":"notFound","sessionId":"s"},"lostSession":true,"presented":{"title":"Not connected","message":"m"}}}"#
+        do {
+            _ = try Core.decode(text, as: Folder.self)
+            Issue.record("no error")
+        } catch let error as VarveError {
+            #expect(error.isLostSession)
+        }
+        do {
+            _ = try Core.decode(#"{"error":{"kind":"invalid","message":"m"}}"#, as: Folder.self)
+        } catch let error as VarveError {
+            #expect(!error.isLostSession)
+        }
+    }
+
     @Test func nullAnswersDecodeAsNothing() throws {
         _ = try Core.decode(#"{"ok":null}"#, as: Core.Nothing.self)
+    }
+}
+
+/// The object browser's and the overview's answers.
+@Suite struct ObjectContractTests {
+    private func fixture(_ name: String) throws -> String {
+        let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    private func node(_ json: String) throws -> ObjectNode {
+        try JSONDecoder().decode(ObjectNode.self, from: Data(json.utf8))
+    }
+
+    @Test func hintsWriteTheFiguresAndThenTheFlags() throws {
+        let dutch = Locale(identifier: "nl_NL")
+        func object(_ summary: String) -> String {
+            #"{"type":"object","key":"k","connectionId":"c","name":"n","summary":"# + summary + "}"
+        }
+        // A column: its type, then "not null".
+        let column = try node(object(
+            #"{"object":{"kind":"column","database":"shop","schema":"public","name":"id"},"flags":["not null"],"detail":"bigint","hasChildren":false,"system":false}"#
+        ))
+        #expect(column.hint(locale: dutch) == "bigint, not null")
+        #expect(column.placeDatabase == "shop" && column.placeSchema == "public")
+        // A MySQL table: the engine stays, the figures are the app's.
+        let table = try node(object(
+            #"{"object":{"kind":"table","database":"shop","name":"orders"},"flags":[],"detail":"InnoDB, ~5000 rows, 16.0 KB","rowEstimate":5000,"sizeBytes":16000,"note":"InnoDB","hasChildren":true,"system":false}"#
+        ))
+        #expect(table.hint(locale: dutch) == "InnoDB, ~5.000 rows, \(ObjectFigures.bytes(16_000, locale: dutch))")
+        // The database the connection opens.
+        let database = try node(
+            #"{"type":"database","key":"d","connectionId":"c","name":"varve","current":true,"summary":{"object":{"kind":"database","database":"varve","name":"varve"},"flags":[],"detail":"7593 kB","sizeBytes":7775232,"hasChildren":true,"system":false}}"#
+        )
+        #expect(database.hint(locale: dutch) == "default, \(ObjectFigures.bytes(7_775_232, locale: dutch))")
+        #expect(database.placeDatabase == "varve")
+    }
+
+    @Test func readsTheObjectSteps() throws {
+        #expect(try Core.decode(fixture("objects_needs_session"), as: ObjectStep.self) == .needsSession(database: nil))
+        #expect(
+            try Core.decode(fixture("objects_done"), as: ObjectStep.self)
+                == .done(lostSessions: ["0190f0aa-0000-7000-8000-000000000003"])
+        )
+        #expect(try Core.decode(#"{"ok":{"step":"reconnect"}}"#, as: ObjectStep.self) == .reconnect)
+    }
+
+    @Test func readsTheSidebarWithAStatusRowUnderABrowsedConnection() throws {
+        let items = try Core.decode(fixture("sidebar_items"), as: [SidebarItem].self)
+        // The fixture run also saved a connection and a query of its own.
+        #expect(items.map(\.name) == ["Local development", "Webshop", "Sessions cache", "Fixture", "Largest tables", "Fixture query"])
+        let local = try #require(items.first)
+        guard case .folder(_, let connections) = local.kind else {
+            Issue.record("the first item is no folder")
+            return
+        }
+        #expect(connections == 3)
+        #expect(local.expanded)
+        let postgres = try #require(local.children.first)
+        guard case .connection(let profile, _) = postgres.kind else {
+            Issue.record("the first child is no connection")
+            return
+        }
+        #expect(profile.engine == .postgres)
+        #expect(postgres.expanded)
+        let status = try #require(postgres.children.first)
+        guard case .status(let owner, let connectionId, let state, let needsLoad) = status.kind else {
+            Issue.record("the first row under the connection is no status row")
+            return
+        }
+        #expect(owner == "objects:\(profile.id)")
+        #expect(connectionId == profile.id)
+        #expect(state == .loading(message: "Connecting…"))
+        #expect(!needsLoad)
+        // A collapsed connection sends no children.
+        #expect(local.children[1].children.isEmpty)
+        #expect(local.children[1].expandable)
+    }
+
+    @Test func readsObjectNodesAndSendsThemBackAsTheyCame() throws {
+        let nodes = try Core.decode(fixture("object_nodes"), as: [ObjectNode].self)
+        #expect(nodes.map(\.type) == [.database, .section])
+        #expect(nodes[0].current)
+        #expect(nodes[0].objectKind == "database")
+        #expect(nodes[0].comment == "Orders of the shop")
+        let text = try #require(String(data: try JSONEncoder().encode(nodes[0]), encoding: .utf8))
+        // Whole numbers stay whole, so the core reads its own node back.
+        #expect(text.contains(#""rowEstimate":4100"#))
+        #expect(text.contains(#""sizeBytes":16384"#))
+        let again = try JSONDecoder().decode(ObjectNode.self, from: Data(text.utf8))
+        #expect(again == nodes[0])
+    }
+
+    @Test func readsTheObjectMenu() throws {
+        let menu = try Core.decode(fixture("object_menu"), as: ObjectMenu.self)
+        #expect(menu.items.map(\.id) == [.copyName, .copyQualified, .refresh])
+        #expect(menu.items.map(\.label) == ["Copy name", "Copy qualified name", "Refresh"])
+        #expect(menu.defaultAction == .data)
+        #expect(!menu.doubleClickExpands)
+    }
+
+    @Test func readsTheOverview() throws {
+        let prepared = try Core.decode(fixture("overview_prepare"), as: OverviewPrepared.self)
+        guard case .ready(let ready) = prepared else {
+            Issue.record("not ready")
+            return
+        }
+        #expect(ready.engine == .postgres)
+        #expect(ready.database == "shop")
+        #expect(ready.pickerLabel == "Schema")
+        #expect(ready.choices.map(\.name) == ["public"])
+        #expect(ready.choice == "public")
+        #expect(ready.capabilitiesError != nil)
+        #expect(
+            try Core.decode(#"{"ok":{"status":"needsSession","database":"crm"}}"#, as: OverviewPrepared.self)
+                == .needsSession(database: "crm"))
+
+        let view = try Core.decode(fixture("overview_view"), as: OverviewView.self)
+        #expect(view.total == 1)
+        #expect(view.kinds.isEmpty)
+        #expect(view.chips.map(\.label) == ["Tables"])
+        let row = try #require(view.rows.first)
+        #expect(row.name == "orders")
+        #expect(row.kindLabel == "Table")
+        #expect(row.rows == 4100)
+        #expect(row.size == 16384)
+        #expect(row.comment == "Orders of the shop")
+        #expect(view.nodes.map(\.name) == ["orders"])
+        #expect(view.nodes.first?.type == .object)
+    }
+
+    @Test func encodesTheOverviewRequestsAsTheCoreReadsThem() throws {
+        let sort = try #require(String(data: try JSONEncoder().encode(OverviewSort(column: .size, descending: true)), encoding: .utf8))
+        #expect(sort.contains(#""column":"size""#))
+        let filter = try #require(String(data: try JSONEncoder().encode(OverviewFilter(text: "a", kinds: ["view"])), encoding: .utf8))
+        #expect(filter.contains(#""kinds":["view"]"#))
     }
 }

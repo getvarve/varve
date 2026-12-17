@@ -1,0 +1,92 @@
+{
+  "ok": {
+    "chips": [
+      {
+        "count": 1,
+        "kind": "table",
+        "label": "Tables"
+      }
+    ],
+    "kinds": [],
+    "menus": [
+      {
+        "defaultAction": "data",
+        "doubleClickExpands": false,
+        "items": [
+          {
+            "id": "copyName",
+            "label": "Copy name",
+            "separatorBefore": false
+          },
+          {
+            "id": "copyQualified",
+            "label": "Copy qualified name",
+            "separatorBefore": false
+          },
+          {
+            "id": "refresh",
+            "label": "Refresh",
+            "separatorBefore": false
+          }
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
+        "key": "overview:01a28486-f486-724d-ac0b-d3ae7cbc1654:[\"table\",\"shop\",\"public\",null,\"orders\",null]",
+        "name": "orders",
+        "summary": {
+          "comment": "Orders of the shop",
+          "detail": null,
+          "flags": [],
+          "hasChildren": true,
+          "note": null,
+          "object": {
+            "database": "shop",
+            "kind": "table",
+            "name": "orders",
+            "parent": null,
+            "schema": "public",
+            "signature": null
+          },
+          "rowEstimate": 4100,
+          "sizeBytes": 16384,
+          "system": false
+        },
+        "type": "object"
+      }
+    ],
+    "rows": [
+      {
+        "comment": "Orders of the shop",
+        "key": "[\"table\",\"shop\",\"public\",null,\"orders\",null]",
+        "kind": "table",
+        "kindLabel": "Table",
+        "name": "orders",
+        "rows": 4100,
+        "size": 16384,
+        "sizeText": "16.0 KiB",
+        "summary": {
+          "comment": "Orders of the shop",
+          "detail": null,
+          "flags": [],
+          "hasChildren": true,
+          "note": null,
+          "object": {
+            "database": "shop",
+            "kind": "table",
+            "name": "orders",
+            "parent": null,
+            "schema": "public",
+            "signature": null
+          },
+          "rowEstimate": 4100,
+          "sizeBytes": 16384,
+          "system": false
+        }
+      }
+    ],
+    "total": 1
+  }
+}

@@ -616,6 +616,13 @@ async fn tree(catalog: &dyn Catalog, src: &dyn Session, major: u32) -> TestResul
         .await?;
     assert!(dbs.iter().any(|d| d.object.name == "template0" && d.system));
     assert!(dbs.iter().any(|d| d.object.name == SRC && !d.system));
+    // A database's size comes as a number too, with no words beside it.
+    assert!(
+        dbs.iter().any(|d| d.object.name == SRC
+            && d.size_bytes.is_some_and(|b| b > 0)
+            && d.note.is_none()),
+        "{dbs:?}"
+    );
     let visible = catalog
         .list(src, &server, ObjectKind::Database, false)
         .await?;
@@ -722,6 +729,9 @@ async fn tree(catalog: &dyn Catalog, src: &dyn Session, major: u32) -> TestResul
         "{main:?}"
     );
     assert!(main.size_bytes.is_some_and(|b| b > 0), "{main:?}");
+    // The figures are the interface's to write: an analyzed table's detail
+    // has no other words.
+    assert_eq!(main.note, None, "{main:?}");
     for kind in [
         ObjectKind::View,
         ObjectKind::PartitionedTable,

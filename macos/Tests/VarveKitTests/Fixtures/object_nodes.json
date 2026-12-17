@@ -1,0 +1,65 @@
+{
+  "ok": [
+    {
+      "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
+      "current": true,
+      "key": "objects:01a28486-f486-724d-ac0b-d3ae7cbc1654/db%3Ashop",
+      "name": "shop",
+      "summary": {
+        "comment": "Orders of the shop",
+        "detail": null,
+        "flags": [],
+        "hasChildren": true,
+        "note": null,
+        "object": {
+          "database": "shop",
+          "kind": "database",
+          "name": "shop",
+          "parent": null,
+          "schema": null,
+          "signature": null
+        },
+        "rowEstimate": 4100,
+        "sizeBytes": 16384,
+        "system": false
+      },
+      "type": "database"
+    },
+    {
+      "children": [
+        {
+          "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
+          "key": "objects:01a28486-f486-724d-ac0b-d3ae7cbc1654/server/processes",
+          "name": "Processes",
+          "panel": "processes",
+          "type": "panel"
+        },
+        {
+          "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
+          "key": "objects:01a28486-f486-724d-ac0b-d3ae7cbc1654/server/variables",
+          "name": "Server variables",
+          "panel": "variables",
+          "type": "panel"
+        },
+        {
+          "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
+          "key": "objects:01a28486-f486-724d-ac0b-d3ae7cbc1654/server/serverStatus",
+          "name": "Server status",
+          "panel": "serverStatus",
+          "type": "panel"
+        },
+        {
+          "action": "notify",
+          "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
+          "key": "objects:01a28486-f486-724d-ac0b-d3ae7cbc1654/server/notify",
+          "name": "Notifications",
+          "type": "action"
+        }
+      ],
+      "connectionId": "01a28486-f486-724d-ac0b-d3ae7cbc1654",
+      "key": "objects:01a28486-f486-724d-ac0b-d3ae7cbc1654/server",
+      "name": "Server",
+      "type": "section"
+    }
+  ]
+}

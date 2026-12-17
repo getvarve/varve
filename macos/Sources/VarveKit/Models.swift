@@ -65,6 +65,8 @@ public struct ConnectionProfile: Codable, Sendable, Identifiable, Hashable {
         public var readOnly: Bool
         public var confirmDestructive: Bool
         public var redisDb: UInt16
+        /// The object browser shows system schemas and databases.
+        public var showSystemObjects: Bool
     }
 }
 
