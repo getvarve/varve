@@ -1,0 +1,64 @@
+{
+  "ok": [
+    {
+      "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
+      "current": true,
+      "key": "objects:01a28470-3a42-76a6-b278-d9f3764ebb1a/db%3Ashop",
+      "name": "shop",
+      "summary": {
+        "comment": "Orders of the shop",
+        "detail": null,
+        "flags": [],
+        "hasChildren": true,
+        "object": {
+          "database": "shop",
+          "kind": "database",
+          "name": "shop",
+          "parent": null,
+          "schema": null,
+          "signature": null
+        },
+        "rowEstimate": 4100,
+        "sizeBytes": 16384,
+        "system": false
+      },
+      "type": "database"
+    },
+    {
+      "children": [
+        {
+          "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
+          "key": "objects:01a28470-3a42-76a6-b278-d9f3764ebb1a/server/processes",
+          "name": "Processes",
+          "panel": "processes",
+          "type": "panel"
+        },
+        {
+          "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
+          "key": "objects:01a28470-3a42-76a6-b278-d9f3764ebb1a/server/variables",
+          "name": "Server variables",
+          "panel": "variables",
+          "type": "panel"
+        },
+        {
+          "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
+          "key": "objects:01a28470-3a42-76a6-b278-d9f3764ebb1a/server/serverStatus",
+          "name": "Server status",
+          "panel": "serverStatus",
+          "type": "panel"
+        },
+        {
+          "action": "notify",
+          "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
+          "key": "objects:01a28470-3a42-76a6-b278-d9f3764ebb1a/server/notify",
+          "name": "Notifications",
+          "type": "action"
+        }
+      ],
+      "connectionId": "01a28470-3a42-76a6-b278-d9f3764ebb1a",
+      "key": "objects:01a28470-3a42-76a6-b278-d9f3764ebb1a/server",
+      "name": "Server",
+      "type": "section"
+    }
+  ]
+}

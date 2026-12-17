@@ -14,16 +14,38 @@ final class AppModel {
     private(set) var phase: Phase = .starting
     /// The whole tree, as the core built it.
     private(set) var tree: [TreeNode] = []
-    /// The tree the sidebar shows: the whole tree, or what matches ``filter``.
-    private(set) var shownTree: [TreeNode] = []
+    /// What the sidebar shows: the tree with the connections' objects, filtered by ``filter``.
+    var sidebar: [SidebarItem] = []
     private(set) var display: DisplayInfo?
     private(set) var info: AppInfo?
-    /// The key of the selected node.
-    var selection: String?
+    /// The key of the selected row.
+    var selection: String? {
+        didSet { if selection != oldValue { noteSelectedObject() } }
+    }
+    /// The object node of the selected row, kept while the row is out of view (filtered, or
+    /// its parent closed), so the detail pane keeps showing it.
+    var selectedObject: SelectedObject?
     /// The sidebar's filter text.
     var filter = "" {
-        didSet { if filter != oldValue { Task { await applyFilter() } } }
+        didSet { if filter != oldValue { scheduleSidebarReload() } }
     }
+    /// Open folders and connections, and open object nodes; kept across runs.
+    var expanded: Set<String> = []
+    var objectExpanded: Set<String> = []
+    /// Object nodes in the order they were opened, to keep the most recent when there are many.
+    @ObservationIgnored var objectExpandedOrder: [String] = []
+    /// What the object browser says of each connection (browsing, system objects shown).
+    var objectStates: [String: ObjectsState] = [:]
+    /// Sessions the object browser holds on other PostgreSQL databases, with their connection.
+    /// Not in ``sessions``: those are the connections' own.
+    @ObservationIgnored var browserSessions: [String: String] = [:]
+    /// Session opens on their way, by connection and database, so two loads that need the same
+    /// session wait for one open.
+    @ObservationIgnored var sessionOpens: [String: Task<Bool, Never>] = [:]
+    /// Object nodes whose children are being asked for.
+    @ObservationIgnored var expanding: Set<String> = []
+    @ObservationIgnored var sidebarGeneration = 0
+    @ObservationIgnored var sidebarReload: Task<Void, Never>?
     /// The name of a folder being created, while the sheet asks for it.
     var newFolder: NewFolder?
     /// The connection editor, while it is open.
@@ -33,7 +55,7 @@ final class AppModel {
     /// A failure to show.
     var alert: AlertMessage?
     /// The open sessions of the window.
-    private(set) var sessions: [SessionInfo] = []
+    var sessions: [SessionInfo] = []
     /// Connections being connected right now.
     private(set) var connecting: Set<String> = []
     /// Shows the prompts of connects started from the sidebar and the detail pane.
@@ -68,6 +90,7 @@ final class AppModel {
             async let info = Core.appInfo()
             self.display = try await display
             self.info = try await info
+            restoreExpanded()
             phase = .ready
             await reload()
             await reloadSessions()
@@ -81,9 +104,9 @@ final class AppModel {
     func reload() async {
         do {
             tree = try await Core.workspaceTree()
-            await applyFilter()
+            await reloadSidebar()
             refreshQueryEditors()
-            if let selection, node(for: selection) == nil {
+            if let selection, !isShown(selection) {
                 self.selection = nil
             }
         } catch {
@@ -171,6 +194,9 @@ final class AppModel {
 
     /// Forgets a session the core says is gone, so the next run connects again.
     func sessionLost(_ connectionId: String) {
+        for session in sessions where session.connectionId == connectionId {
+            Task { try? await Core.objectSessionGone(connectionId: connectionId, sessionId: session.id) }
+        }
         sessions.removeAll { $0.connectionId == connectionId }
     }
 
@@ -253,8 +279,9 @@ final class AppModel {
         }
     }
 
-    /// Closes the session of `connectionId`.
+    /// Closes the session of `connectionId`, and stops browsing its objects.
     func disconnect(_ connectionId: String) async {
+        await stopBrowsing(connectionId)
         guard let session = session(of: connectionId) else { return }
         do {
             try await Core.closeSession(session.id)
@@ -281,6 +308,7 @@ final class AppModel {
     func delete(_ connection: ConnectionProfile) async {
         deleting = nil
         do {
+            await stopBrowsing(connection.id)
             try await Core.deleteConnection(connection.id)
             sessions.removeAll { $0.connectionId == connection.id }
             closeEditors { $0.key == "connection:\(connection.id)" }
@@ -292,8 +320,9 @@ final class AppModel {
 
     /// Reads the open sessions from the core again.
     func reloadSessions() async {
+        // The object browser's sessions on other databases are not the connections' own.
         if let open = try? await Core.sessions() {
-            sessions = open
+            sessions = open.filter { browserSessions[$0.id] == nil }
         }
     }
 
@@ -333,24 +362,17 @@ final class AppModel {
         return folder.id
     }
 
-    private func applyFilter() async {
-        let text = filter.trimmingCharacters(in: .whitespaces)
-        if text.isEmpty {
-            shownTree = tree
-            return
-        }
-        do {
-            // The core filters, so every interface keeps the same nodes.
-            shownTree = try await Core.workspaceTree(filter: text)
-        } catch {
-            shownTree = tree
-        }
-    }
-
     private func listenForChanges() {
         Task { [weak self] in
-            for await event in Core.events() where event.name == CoreEvent.recordsChanged {
-                await self?.reload()
+            for await event in Core.events() {
+                switch event.name {
+                case CoreEvent.recordsChanged:
+                    await self?.reload()
+                case CoreEvent.objectsChanged:
+                    self?.scheduleSidebarReload()
+                default:
+                    break
+                }
             }
         }
     }

@@ -30,6 +30,10 @@ final class ConnectPrompter {
     /// The prompt on screen.
     var prompt: ConnectPrompt?
     @ObservationIgnored private var waiting: CheckedContinuation<PromptAnswer, Never>?
+    /// Prompts of other connects waiting for the one on screen to be answered: two connects at
+    /// once (the object browser opening a database while the editor connects) ask one at a time.
+    @ObservationIgnored private var queue: [CheckedContinuation<Void, Never>] = []
+    @ObservationIgnored private var asking = false
 
     /// Answers prompts until `step` ends: connected, tested, invalid, failed or cancelled.
     /// `answered` hears of each secret the user typed into a prompt.
@@ -67,10 +71,21 @@ final class ConnectPrompter {
     }
 
     private func ask(_ prompt: ConnectPrompt) async -> PromptAnswer {
-        await withCheckedContinuation { continuation in
+        if asking {
+            await withCheckedContinuation { queue.append($0) }
+        }
+        asking = true
+        let answer = await withCheckedContinuation { continuation in
             waiting = continuation
             self.prompt = prompt
         }
+        if queue.isEmpty {
+            asking = false
+        } else {
+            // The next prompt's turn; `asking` stays set for it.
+            queue.removeFirst().resume()
+        }
+        return answer
     }
 }
 

@@ -52,7 +52,9 @@ private struct DetailView: View {
                 description: Text(message)
             )
         case .ready:
-            if let key = model.selection, let node = model.node(for: key) {
+            if let object = model.selectedObject {
+                ObjectDetail(node: object.node)
+            } else if let key = model.selection, let node = model.node(for: key) {
                 switch node {
                 case .folder(_, let folder, let children):
                     FolderDetail(folder: folder, children: children)
@@ -71,6 +73,22 @@ private struct DetailView: View {
                 }
             } else {
                 ContentUnavailableView("Nothing selected", systemImage: "sidebar.left")
+            }
+        }
+    }
+}
+
+/// An object node: a database or schema shows its overview; other objects open in later phases.
+private struct ObjectDetail: View {
+    let node: ObjectNode
+
+    var body: some View {
+        switch node.type {
+        case .database, .schema:
+            OverviewScreen(node: node)
+        default:
+            ContentUnavailableView {
+                Label(node.name, systemImage: node.symbol)
             }
         }
     }

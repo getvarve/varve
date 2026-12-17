@@ -49,6 +49,9 @@ public struct VarveError: Error, Sendable, Equatable, Decodable, LocalizedError 
     public var detail: String?
     /// The server's hint.
     public var hint: String?
+    /// The session the call ran on is gone (closed, or its connection dropped): forget it, so
+    /// the next call opens a new one.
+    public var isLostSession = false
     /// The whole error as the core sent it.
     public var details: Data
 
@@ -80,6 +83,8 @@ public struct VarveError: Error, Sendable, Equatable, Decodable, LocalizedError 
         var secret: String?
         /// What every interface shows for a services error.
         var presented: Presented?
+        /// The session is gone (closed, or its connection dropped).
+        var lostSession: Bool?
     }
 
     private struct Presented: Decodable {
@@ -108,15 +113,19 @@ public struct VarveError: Error, Sendable, Equatable, Decodable, LocalizedError 
         code = fields.presented?.code
         detail = fields.presented?.detail
         hint = fields.presented?.hint
+        isLostSession = fields.lostSession ?? false
         let raw = try decoder.singleValueContainer().decode(JSONValue.self)
         details = (try? JSONEncoder().encode(raw)) ?? Data()
     }
 }
 
-/// Any JSON value, to keep an error's details as they came.
-enum JSONValue: Codable, Equatable, Sendable {
+/// Any JSON value, kept as it came: an error's details, or an object tree node the app sends
+/// back to the core. Whole numbers stay exact.
+enum JSONValue: Codable, Hashable, Sendable {
     case null
     case bool(Bool)
+    case integer(Int64)
+    case unsigned(UInt64)
     case number(Double)
     case string(String)
     case array([JSONValue])
@@ -128,6 +137,10 @@ enum JSONValue: Codable, Equatable, Sendable {
             self = .null
         } else if let value = try? container.decode(Bool.self) {
             self = .bool(value)
+        } else if let value = try? container.decode(Int64.self) {
+            self = .integer(value)
+        } else if let value = try? container.decode(UInt64.self) {
+            self = .unsigned(value)
         } else if let value = try? container.decode(Double.self) {
             self = .number(value)
         } else if let value = try? container.decode(String.self) {
@@ -144,6 +157,8 @@ enum JSONValue: Codable, Equatable, Sendable {
         switch self {
         case .null: try container.encodeNil()
         case .bool(let value): try container.encode(value)
+        case .integer(let value): try container.encode(value)
+        case .unsigned(let value): try container.encode(value)
         case .number(let value): try container.encode(value)
         case .string(let value): try container.encode(value)
         case .array(let value): try container.encode(value)
