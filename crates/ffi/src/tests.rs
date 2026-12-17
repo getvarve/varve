@@ -8,6 +8,8 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use varve_records::{ConnectionInput, PERSONAL_WORKSPACE, SecretKindName};
 use varve_services::connection_editor::FlowStep;
+use varve_services::query_runs::RunView;
+use varve_services::query_view::result_view;
 
 use crate::demo;
 use varve_services::mcp::McpHost;
@@ -189,9 +191,13 @@ fn c_core() -> &'static tempfile::TempDir {
     })
 }
 
+/// Gets the answer of [`call_c`]. The context is a boxed `Sender` that this
+/// callback owns: the core calls it exactly once, and the test thread may
+/// drop its receiver as soon as the text arrived, so the sender must not
+/// live on that thread's stack.
 extern "C" fn send_answer(context: *mut c_void, answer: *const c_char) {
-    // SAFETY: the tests pass a pointer to a Sender that outlives the call.
-    let sender = unsafe { &*context.cast::<mpsc::Sender<String>>() };
+    // SAFETY: `call_c` passes a Box it gave up, and the core calls this once.
+    let sender = unsafe { Box::from_raw(context.cast::<mpsc::Sender<String>>()) };
     // SAFETY: the core passes a valid string, valid during the callback.
     let text = unsafe { CStr::from_ptr(answer) }
         .to_string_lossy()
@@ -204,15 +210,9 @@ fn call_c(method: Option<&str>, request: &str) -> (u64, Value) {
     let method = method.map(|m| CString::new(m).unwrap_or_default());
     let request = CString::new(request).unwrap_or_default();
     let method_ptr = method.as_ref().map_or(std::ptr::null(), |m| m.as_ptr());
-    // SAFETY: valid strings or null; `tx` lives until the answer arrived.
-    let id = unsafe {
-        varve_call(
-            method_ptr,
-            request.as_ptr(),
-            send_answer,
-            (&raw const tx).cast_mut().cast::<c_void>(),
-        )
-    };
+    let context = Box::into_raw(Box::new(tx)).cast::<c_void>();
+    // SAFETY: valid strings or null; `send_answer` takes the context back.
+    let id = unsafe { varve_call(method_ptr, request.as_ptr(), send_answer, context) };
     let text = rx
         .recv_timeout(Duration::from_secs(10))
         .unwrap_or_else(|e| panic!("{e}"));
@@ -418,6 +418,99 @@ fn swift_fixtures_match_the_answers() {
     ));
     assert!(refused.get("error").is_some(), "{refused}");
     answers.push(("error_not_found", std::mem::take(&mut refused)));
+    // Runs need a server: the views as the run store writes them.
+    let view = |view: RunView| json!({ "ok": serde_json::to_value(view).unwrap_or_default() });
+    let rows = varve_driver::StatementResult::Rows {
+        columns: vec![varve_driver::Column {
+            name: "id".into(),
+            type_name: "int8".into(),
+        }],
+        rows: vec![
+            vec![varve_driver::Value::Int(1)],
+            vec![varve_driver::Value::Null],
+        ],
+        truncated: false,
+    };
+    let command = varve_driver::StatementResult::Command {
+        tag: "UPDATE 2".into(),
+        rows_affected: Some(2),
+    };
+    answers.push((
+        "query_run_done",
+        view(RunView::Done {
+            run_id: 7,
+            results: vec![result_view(&command), result_view(&rows)],
+            notices: vec![varve_driver::Notice {
+                severity: "NOTICE".into(),
+                message: "table created".into(),
+            }],
+            elapsed_ms: 1500,
+            elapsed: "1.50 s".into(),
+            open_result: Some(1),
+        }),
+    ));
+    answers.push((
+        "query_run_failed",
+        view(RunView::Failed {
+            run_id: Some(8),
+            error: varve_services::present::present_error(
+                &varve_services::commands::CmdError::Session {
+                    error: varve_services::sessions::SessionError::Driver {
+                        error: {
+                            let mut error = varve_driver::DriverError::new(
+                                varve_driver::ErrorKind::Query,
+                                "relation \"nope\" does not exist",
+                            )
+                            .with_code("42P01");
+                            error.detail = Some("The table was dropped.".into());
+                            error.hint = Some("Check the schema.".into());
+                            error
+                        },
+                    },
+                },
+            ),
+            mark: varve_services::query_view::error_mark(
+                Some(15),
+                "SELECT * FROM nope",
+                "SELECT * FROM nope",
+                0,
+            ),
+            results: vec![result_view(&command)],
+            notices: Vec::new(),
+            partial: vec!["Statement 1 completed before the failure.".into()],
+            lost: false,
+        }),
+    ));
+    answers.push((
+        "query_run_confirm",
+        view(RunView::Confirm {
+            connection_name: "Orders".into(),
+            environment: varve_records::Environment::Production,
+            statements: varve_services::query_view::describe_statements(&["DeleteAll".into()]),
+            typed_name: true,
+        }),
+    ));
+    answers.push((
+        "query_history",
+        json!({ "ok": [crate::queries::HistoryEntry {
+            id: "0190f0aa-0000-7000-8000-000000000001".into(),
+            occurred_at: 1_797_500_000_000,
+            outcome: varve_activity::Outcome::Success,
+            duration: Some("38 ms".into()),
+            statement: Some("SELECT 1".into()),
+        }] }),
+    ));
+    let save = json!({ "form": { "name": "Fixture query", "sql": "SELECT 1", "tags": "a", "folderId": "" } })
+        .to_string();
+    let saved = parse(&core.call_blocking("saved_query_save", &save));
+    assert_eq!(
+        saved.pointer("/ok/outcome"),
+        Some(&json!("saved")),
+        "{saved}"
+    );
+    answers.push(("saved_query_save", saved));
+    let invalid = parse(&core.call_blocking("saved_query_check", r#"{"form": {}}"#));
+    answers.push(("saved_query_check", invalid));
     for (name, mut answer) in answers {
         // The temp folder of this run would put a machine's own path in the
         // committed fixture; a fixed one keeps it the same everywhere.
@@ -574,4 +667,72 @@ fn a_services_error_carries_what_to_show_for_it() {
     let ours = parse(&core.call_blocking("no_such_method", "{}"));
     assert_eq!(ours["error"]["kind"], "unknownMethod");
     assert_eq!(ours["error"].get("presented"), None);
+}
+
+#[test]
+fn the_query_methods_answer_without_a_server() {
+    let (core, _dir) = core();
+    let lost = parse(&core.call_blocking(
+        "query_run",
+        r#"{"sessionId": "gone", "text": "SELECT 1", "doc": "SELECT 1", "offset": 0}"#,
+    ));
+    assert_eq!(
+        lost.pointer("/ok/outcome"),
+        Some(&json!("failed")),
+        "{lost}"
+    );
+    assert_eq!(lost.pointer("/ok/lost"), Some(&json!(true)), "{lost}");
+    let copy = parse(&core.call_blocking("query_copy", r#"{"runId": 99, "result": 0}"#));
+    assert_eq!(
+        copy.pointer("/error/kind"),
+        Some(&json!("notFound")),
+        "{copy}"
+    );
+    let forget = parse(&core.call_blocking("query_forget", r#"{"runId": 99}"#));
+    assert!(forget.get("ok").is_some(), "{forget}");
+    let check = parse(&core.call_blocking("saved_query_check", r#"{"form": {"name": "x"}}"#));
+    assert_eq!(
+        check.pointer("/ok/issues/0/field"),
+        Some(&json!("sql")),
+        "{check}"
+    );
+    let invalid =
+        parse(&core.call_blocking("saved_query_save", r#"{"form": {"sql": "SELECT 1"}}"#));
+    assert_eq!(
+        invalid.pointer("/ok/outcome"),
+        Some(&json!("invalid")),
+        "{invalid}"
+    );
+
+    let saved = parse(&core.call_blocking(
+        "saved_query_save",
+        r#"{"form": {"name": "Daily", "sql": "SELECT 1", "tags": "b, a"}}"#,
+    ));
+    let id = saved
+        .pointer("/ok/query/id")
+        .and_then(Value::as_str)
+        .unwrap_or_else(|| panic!("{saved}"))
+        .to_owned();
+    assert_eq!(saved.pointer("/ok/query/tags"), Some(&json!(["a", "b"])));
+    let renamed = parse(&core.call_blocking(
+        "saved_query_save",
+        &json!({ "id": id, "form": { "name": "Weekly", "sql": "SELECT 2" } }).to_string(),
+    ));
+    assert_eq!(
+        renamed.pointer("/ok/query/name"),
+        Some(&json!("Weekly")),
+        "{renamed}"
+    );
+    let deleted = parse(&core.call_blocking("delete_query", &json!({ "id": id }).to_string()));
+    assert!(deleted.get("ok").is_some(), "{deleted}");
+    let tree = parse(&core.call_blocking("tree", "{}"));
+    let queries = tree
+        .pointer("/ok/queries")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    assert!(queries.iter().all(|q| q["id"] != json!(id)));
+
+    let history = parse(&core.call_blocking("query_history", r#"{"connectionId": "none"}"#));
+    assert_eq!(history.pointer("/ok"), Some(&json!([])), "{history}");
 }

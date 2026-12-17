@@ -1,0 +1,48 @@
+{
+  "ok": {
+    "elapsed": "1.50 s",
+    "elapsedMs": 1500,
+    "notices": [
+      {
+        "message": "table created",
+        "severity": "NOTICE"
+      }
+    ],
+    "openResult": 1,
+    "outcome": "done",
+    "results": [
+      {
+        "kind": "command",
+        "rowsAffected": 2,
+        "tag": "UPDATE 2"
+      },
+      {
+        "columns": [
+          {
+            "name": "id",
+            "typeName": "int8"
+          }
+        ],
+        "kind": "rows",
+        "rows": [
+          [
+            {
+              "kind": "number",
+              "more": false,
+              "text": "1"
+            }
+          ],
+          [
+            {
+              "kind": "null",
+              "more": false,
+              "text": "NULL"
+            }
+          ]
+        ],
+        "truncated": false
+      }
+    ],
+    "runId": 7
+  }
+}

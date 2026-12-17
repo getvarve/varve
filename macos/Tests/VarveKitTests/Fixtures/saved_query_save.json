@@ -1,0 +1,21 @@
+{
+  "ok": {
+    "outcome": "saved",
+    "query": {
+      "connectionId": null,
+      "createdAt": 1797512928915,
+      "database": null,
+      "folderId": null,
+      "id": "01a2841e-9e93-7213-a559-e1ed56b08c73",
+      "name": "Fixture query",
+      "sortOrder": 1,
+      "sql": "SELECT 1",
+      "tags": [
+        "a"
+      ],
+      "updatedAt": 1797512928915,
+      "version": 1,
+      "workspaceId": "personal"
+    }
+  }
+}

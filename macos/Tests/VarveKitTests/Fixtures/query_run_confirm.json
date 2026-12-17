@@ -1,0 +1,14 @@
+{
+  "ok": {
+    "connectionName": "Orders",
+    "environment": "production",
+    "outcome": "confirm",
+    "statements": [
+      {
+        "count": 1,
+        "label": "DELETE without WHERE"
+      }
+    ],
+    "typedName": true
+  }
+}

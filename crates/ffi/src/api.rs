@@ -35,6 +35,7 @@ use varve_services::commands::{CmdError, Services, run_blocking};
 use varve_services::connect_flow::TypedSecretVault;
 use varve_services::connection_editor::ConnectFlows;
 use varve_services::mcp::{McpHost, RECORDS_CHANGED_EVENT, SETTINGS_CHANGED_EVENT};
+use varve_services::query_runs::QueryRuns;
 use varve_services::workspace_tree::{build_tree, filter_tree};
 
 /// An error of this crate, outside the services: `{"kind", "message"}`.
@@ -204,6 +205,8 @@ pub struct Core {
     pub vault: Arc<TypedSecretVault>,
     /// Connects waiting for the user to answer a prompt.
     pub flows: ConnectFlows,
+    /// Query runs kept for copy, export and the value panel.
+    pub runs: QueryRuns,
     runtime: tokio::runtime::Runtime,
     calls: Mutex<HashMap<u64, CancellationToken>>,
     next_call: AtomicU64,
@@ -254,6 +257,7 @@ impl Core {
             events,
             vault: Arc::new(TypedSecretVault::default()),
             flows: ConnectFlows::default(),
+            runs: QueryRuns::default(),
             runtime,
             calls: Mutex::new(HashMap::new()),
             next_call: AtomicU64::new(1),
@@ -340,6 +344,16 @@ pub const METHODS: &[&str] = &[
     "forget_secret",
     "close_session",
     "busy_sessions",
+    "query_run",
+    "query_cancel",
+    "query_forget",
+    "query_copy",
+    "query_cell",
+    "query_export",
+    "query_history",
+    "saved_query_check",
+    "saved_query_save",
+    "delete_query",
 ];
 
 /// What `app_info` answers: the Tauri app's `AppInfo` without its window
@@ -476,9 +490,14 @@ pub async fn dispatch(core: &Arc<Core>, method: &str, request: &str) -> Result<V
                 "tlsModes": varve_services::display::tls_modes(),
             }))
         }
-        other => match crate::connections::dispatch(core, other, request).await {
-            Some(result) => result,
-            None => Err(Failure::new("unknownMethod", format!("no method {other:?}")).into()),
-        },
+        other => {
+            if let Some(result) = crate::connections::dispatch(core, other, request).await {
+                return result;
+            }
+            match crate::queries::dispatch(core, other, request).await {
+                Some(result) => result,
+                None => Err(Failure::new("unknownMethod", format!("no method {other:?}")).into()),
+            }
+        }
     }
 }
