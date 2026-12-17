@@ -107,6 +107,16 @@ struct SecretPromptSheet: View {
     @State private var reveal = false
     @FocusState private var focused: Bool
 
+    /// The refusal in plain words; the server's own message goes under it.
+    private var refusal: String {
+        switch request.secret {
+        case .dbPassword: "The server refused this password."
+        case .sshPassword: "The SSH server refused this password."
+        case .sshKeyPassphrase: "The SSH key could not be used with this passphrase."
+        case .tlsKeyPassphrase: "This passphrase does not unlock the TLS client key."
+        }
+    }
+
     private var label: String {
         request.secret.label.prefix(1).uppercased() + request.secret.label.dropFirst()
     }
@@ -121,12 +131,23 @@ struct SecretPromptSheet: View {
     private var form: some View {
         Form {
             Section {
-                Text("Enter the \(request.secret.label) for this connection. Secrets are never stored in the connection profile.")
+                Text("Secrets are never stored in the connection profile.")
                     .fixedSize(horizontal: false, vertical: true)
+                // Only after a refused attempt: a missing secret is why the prompt opens.
                 if let reason = request.reason {
-                    Label(reason, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(refusal)
+                            Text(reason)
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                        }
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                    }
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Section {
@@ -139,24 +160,28 @@ struct SecretPromptSheet: View {
                 }
             }
             Section {
-                HStack {
-                    Group {
-                        if reveal {
-                            TextField(label, text: $value)
-                        } else {
-                            SecureField(label, text: $value)
+                LabeledContent(label) {
+                    HStack {
+                        Group {
+                            if reveal {
+                                TextField(label, text: $value)
+                            } else {
+                                SecureField(label, text: $value)
+                            }
                         }
-                    }
-                    .focused($focused)
-                    .onSubmit(submit)
-                    Button {
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .focused($focused)
+                        .onSubmit(submit)
+                        Button {
                         reveal.toggle()
                     } label: {
                         Image(systemName: reveal ? "eye.slash" : "eye")
                     }
                     .buttonStyle(.borderless)
-                    .help(reveal ? "Hide what you typed" : "Show what you typed")
-                    .accessibilityLabel(reveal ? "Hide what you typed" : "Show what you typed")
+                        .help(reveal ? "Hide what you typed" : "Show what you typed")
+                        .accessibilityLabel(reveal ? "Hide what you typed" : "Show what you typed")
+                    }
                 }
                 Toggle("Save in keychain on this device", isOn: $save)
             }

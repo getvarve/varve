@@ -21,7 +21,7 @@ struct ConnectionEditorView: View {
                 EditorContent(model: ConnectionEditorModel(request: request, loaded: form))
             }
         }
-        .frame(width: 680, height: 600)
+        .frame(width: 680, height: 660)
         .task {
             do {
                 loaded = .success(try await ConnectionEditorModel.load(request))
@@ -217,7 +217,7 @@ private struct GeneralTab: View {
                     changing: $model.changePassword,
                     value: $model.form.password,
                     save: $model.form.savePassword,
-                    placeholder: model.savedPassword ? "New password" : "Not saved; asked when you connect",
+                    placeholder: model.savedPassword ? "New password" : "Leave empty to be asked when you connect",
                     forget: { Task { await model.forget(.dbPassword) } }
                 )
             }
@@ -286,7 +286,7 @@ private struct SSHTab: View {
                         save: $model.form.ssh.saveSecret,
                         placeholder: model.savedSSHSecret
                             ? (password ? "New password" : "New passphrase")
-                            : (password ? "Not saved; asked when you connect" : "Leave empty for a key without passphrase"),
+                            : (password ? "Leave empty to be asked when you connect" : "Leave empty for a key without passphrase"),
                         forget: {
                             if let kind = model.form.sshSecretKind { Task { await model.forget(kind) } }
                         }
@@ -639,22 +639,25 @@ private struct EditorFooter: View {
     let save: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            Button {
-                Task { await model.runTest() }
-            } label: {
-                Label(model.test == .running ? "Testing…" : "Test connection", systemImage: "waveform.path.ecg")
-            }
-            .disabled(model.test == .running)
+        VStack(alignment: .leading, spacing: 10) {
+            // The result gets the full width on its own line, so a long refusal wraps instead of
+            // being cut off.
             testResult
-                .lineLimit(1)
-                .truncationMode(.tail)
-            Spacer(minLength: 12)
-            Button("Cancel", action: cancel)
-                .keyboardShortcut(.cancelAction)
-            Button(model.saving ? "Saving…" : "Save", action: save)
-                .keyboardShortcut(.defaultAction)
-                .disabled(model.saving)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 12) {
+                Button {
+                    Task { await model.runTest() }
+                } label: {
+                    Label(model.test == .running ? "Testing…" : "Test connection", systemImage: "waveform.path.ecg")
+                }
+                .disabled(model.test == .running)
+                Spacer(minLength: 12)
+                Button("Cancel", action: cancel)
+                    .keyboardShortcut(.cancelAction)
+                Button(model.saving ? "Saving…" : "Save", action: save)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(model.saving)
+            }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
@@ -674,12 +677,18 @@ private struct EditorFooter: View {
                     .foregroundStyle(.secondary)
             }
         case .failed(let title, let message):
-            HStack(spacing: 6) {
-                Label(title, systemImage: "xmark.octagon.fill")
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .foregroundStyle(.red)
+                    Text(message)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "xmark.octagon.fill")
                     .foregroundStyle(.red)
-                Text(message)
-                    .foregroundStyle(.secondary)
-                    .help(message)
             }
         }
     }
