@@ -1,6 +1,6 @@
 /**
  * What the drop flows of the object editors say about a drop's impact
- * (`catalog_drop_impact`, app/src-tauri/src/m2/impact.rs): dependents,
+ * (`catalog_drop_impact`, crates/services/src/m2/impact.rs): dependents,
  * contents, and for a database the sessions connected to it, per engine.
  */
 import type { ContentCount, DropImpact, ObjectKind } from '../api/ddl';

@@ -284,7 +284,7 @@ jobs:
               # m2: these tests are written for MySQL 8.0 or 8.4 (collation
               # restores, the second route to one server) or for two MariaDB
               # twins started with docker run, so they need the full matrix.
-              cargo test -p varve-app --no-fail-fast --test services --test privileges --test m2 --test page_reload -- \
+              cargo test -p varve-services --no-fail-fast --test services --test privileges --test m2 --test page_reload -- \
                 --include-ignored --exact \
                 --skip a_cancel_before_the_script_starts_stops_the_ddl \
                 --skip a_failed_run_keeps_a_valid_pending_restore_valid \

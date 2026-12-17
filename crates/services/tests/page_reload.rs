@@ -1,7 +1,7 @@
 //! A reloaded page leaves no Redis subscriber connections behind
 //! (m2/reload.rs), against Redis 8.10 and Valkey 9 of the M2 matrix.
 //!
-//! Run with `cargo test -p varve-app --test page_reload -- --include-ignored`.
+//! Run with `cargo test -p varve-services --test page_reload -- --include-ignored`.
 //! The page's sessions are listed when the page starts loading and closed
 //! (`Services::begin_page` and `close_unloaded_page`, as `on_page_load`
 //! calls them); the test subscribes like a Pub/Sub tab, simulates the
@@ -13,13 +13,13 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use varve_app::commands::{SecretInput, Services};
-use varve_app::m2::pubsub::{PubSubEmitter, PubSubEvent, PubSubNames, SubscribeOptions};
-use varve_app::sessions::SessionInfo;
 use varve_core::Engine;
 use varve_driver::{StatementResult, Value};
 use varve_records::{ConnectionInput, ConnectionOptions, Environment};
 use varve_secrets::MemoryStore;
+use varve_services::commands::{SecretInput, Services};
+use varve_services::m2::pubsub::{PubSubEmitter, PubSubEvent, PubSubNames, SubscribeOptions};
+use varve_services::sessions::SessionInfo;
 
 type Res<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
@@ -37,9 +37,10 @@ impl Drop for Fixture {
 fn fixture(name: &str) -> Res<Fixture> {
     let dir = std::env::temp_dir().join(format!("varve-reload-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(&dir, &host)?);
-    let services = varve_app::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(&dir, &host)?);
+    let services =
+        varve_services::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
     Ok(Fixture { services, dir })
 }
 

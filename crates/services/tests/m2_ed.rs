@@ -6,19 +6,19 @@
 //! the shared M2 server matrix (compose project `varve-m2`). Objects use
 //! the prefix `m2_ed`.
 //!
-//! Run with `cargo test -p varve-app --test m2_ed -- --include-ignored`.
+//! Run with `cargo test -p varve-services --test m2_ed -- --include-ignored`.
 
 use std::sync::Arc;
 
 use serde_json::{Value as J, json};
-use varve_app::commands::{CmdError, SecretInput, Services};
-use varve_app::m2::editors::EngineChange;
-use varve_app::m2::impact::{DependentEffect, DropImpact};
-use varve_app::sessions::{SessionError, SessionInfo};
 use varve_catalog::{CatalogError, ObjectKind, ObjectRef};
 use varve_core::Engine;
 use varve_records::{ConnectionInput, ConnectionOptions, Environment};
 use varve_secrets::MemoryStore;
+use varve_services::commands::{CmdError, SecretInput, Services};
+use varve_services::m2::editors::EngineChange;
+use varve_services::m2::impact::{DependentEffect, DropImpact};
+use varve_services::sessions::{SessionError, SessionInfo};
 
 type Res<T = ()> = Result<T, Box<dyn std::error::Error>>;
 /// A command result whose error stays inspectable.
@@ -38,9 +38,10 @@ impl Drop for Fixture {
 fn fixture(name: &str) -> Res<Fixture> {
     let dir = std::env::temp_dir().join(format!("varve-m2-ed-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(&dir, &host)?);
-    let services = varve_app::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(&dir, &host)?);
+    let services =
+        varve_services::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
     Ok(Fixture { services, dir })
 }
 

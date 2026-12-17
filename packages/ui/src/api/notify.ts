@@ -2,7 +2,7 @@ import { call } from './invoke';
 import type { DriverError } from './errors';
 
 /**
- * PostgreSQL LISTEN / NOTIFY of a tab (app/src-tauri/src/m2/notify.rs,
+ * PostgreSQL LISTEN / NOTIFY of a tab (crates/services/src/m2/notify.rs,
  * scratchpad M2-UI-API.md "PostgreSQL LISTEN / NOTIFY (B2)"). Each tab has at
  * most one listener: a dedicated connection that reconnects by itself.
  */

@@ -123,7 +123,7 @@ export type ValueData =
   /** A Bloom or Cuckoo filter, Count-Min sketch, Top-K or t-digest: its info fields; `top` only for a Top-K. */
   | { kind: 'probabilistic'; moduleKind: ModuleKind; fields: InfoField[]; top: TopKItem[] };
 
-// Modules (crates/driver-redis/src/modules.rs, app/src-tauri/src/m2/redis_modules.rs).
+// Modules (crates/driver-redis/src/modules.rs, crates/services/src/m2/redis_modules.rs).
 
 /** A module key type the browser reads (`TSDB-TYPE`, `MBbloom--`, `MBbloomCF`, `CMSk-TYPE`, `TopK-TYPE`, `TDIS-TYPE`). */
 export type ModuleKind = 'timeSeries' | 'bloom' | 'cuckoo' | 'countMin' | 'topK' | 'tDigest';
@@ -377,7 +377,7 @@ export function redisCommandHelp(sessionId: string, name: string): Promise<Comma
   return call<CommandHelp>('redis_command_help', { sessionId, name });
 }
 
-// Bulk TTL (crates/driver-redis/src/bulk.rs, app/src-tauri/src/m2/redis_bulk.rs).
+// Bulk TTL (crates/driver-redis/src/bulk.rs, crates/services/src/m2/redis_bulk.rs).
 
 /** The key browser's filter. */
 export interface BulkFilter {
@@ -525,7 +525,7 @@ export function redisPubsub(sessionId: string, pattern: string | null = null, ma
   return call<PubSubSnapshot>('redis_pubsub', { sessionId, pattern, maxChannels });
 }
 
-// Value editors (B1: crates/driver-redis/src/edit.rs, app/src-tauri/src/m2/redis_edit.rs).
+// Value editors (B1: crates/driver-redis/src/edit.rs, crates/services/src/m2/redis_edit.rs).
 
 
 /**
@@ -652,7 +652,7 @@ export function redisEditApply(sessionId: string, planId: string, confirmed: boo
   return call<RedisEditOutcome>('redis_edit_apply', { sessionId, planId, confirmed });
 }
 
-// Pub/Sub (B1: crates/driver-redis/src/pubsub.rs, app/src-tauri/src/m2/pubsub.rs).
+// Pub/Sub (B1: crates/driver-redis/src/pubsub.rs, crates/services/src/m2/pubsub.rs).
 
 /** The Tauri event every Pub/Sub subscription reports on. */
 export const PUBSUB_EVENT = 'redis-pubsub';

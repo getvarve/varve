@@ -11,16 +11,12 @@
 //!   Stack), keys `modipc:` in database 12 and indexes `modipc:` in
 //!   database 0.
 //!
-//! Run with `cargo test -p varve-app --test redis_modules -- --include-ignored`.
+//! Run with `cargo test -p varve-services --test redis_modules -- --include-ignored`.
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use varve_activity::ActivityFilter;
-use varve_app::commands::{CmdError, SecretInput, Services};
-use varve_app::m2::redis_bulk::{BulkTtlRequest, BulkTtlState};
-use varve_app::m2::redis_edit::RedisEditRequest;
-use varve_app::sessions::{SessionError, SessionInfo};
 use varve_core::Engine;
 use varve_driver::{ErrorKind, Value};
 use varve_driver_redis::{
@@ -30,6 +26,10 @@ use varve_driver_redis::{
 use varve_live_stats::redis::{MemoryScanOptions, ScanStop};
 use varve_records::{ConnectionInput, ConnectionOptions, Environment};
 use varve_secrets::MemoryStore;
+use varve_services::commands::{CmdError, SecretInput, Services};
+use varve_services::m2::redis_bulk::{BulkTtlRequest, BulkTtlState};
+use varve_services::m2::redis_edit::RedisEditRequest;
+use varve_services::sessions::{SessionError, SessionInfo};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
@@ -53,9 +53,10 @@ impl Drop for Fixture {
 fn fixture(name: &str) -> Res<Fixture> {
     let dir = std::env::temp_dir().join(format!("varve-mod-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(&dir, &host)?);
-    let services = varve_app::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(&dir, &host)?);
+    let services =
+        varve_services::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
     Ok(Fixture { services, dir })
 }
 
@@ -340,7 +341,7 @@ async fn wait_for(
     s: &Services,
     session: &SessionInfo,
     job: &str,
-) -> Res<varve_app::m2::redis_bulk::BulkTtlStatus> {
+) -> Res<varve_services::m2::redis_bulk::BulkTtlStatus> {
     for _ in 0..400 {
         let status = s.redis_bulk_ttl_status(&session.id, job)?;
         if status.state != BulkTtlState::Running {

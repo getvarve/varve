@@ -3,7 +3,7 @@
 //! Redis 6.2, Redis 8.10 and Valkey 9 (the M2 server matrix by default).
 //! Keys use the prefix `b1ipc:` in database 13 and are removed.
 //!
-//! Run with `cargo test -p varve-app --test redis_b1 -- --include-ignored`.
+//! Run with `cargo test -p varve-services --test redis_b1 -- --include-ignored`.
 //! Ports: `VARVE_M2_REDIS62_PORT`, `VARVE_M2_REDIS810_PORT`,
 //! `VARVE_M2_VALKEY9_PORT`; host `VARVE_M2_HOST`.
 
@@ -11,10 +11,6 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use varve_activity::ActivityFilter;
-use varve_app::commands::{CmdError, SecretInput, Services};
-use varve_app::m2::pubsub::{PubSubEmitter, PubSubEvent, PubSubNames, SubscribeOptions};
-use varve_app::m2::redis_edit::RedisEditRequest;
-use varve_app::sessions::{SessionError, SessionInfo};
 use varve_core::Engine;
 use varve_driver::Value;
 use varve_driver_redis::{
@@ -23,6 +19,10 @@ use varve_driver_redis::{
 };
 use varve_records::{ConnectionInput, ConnectionOptions, Environment};
 use varve_secrets::MemoryStore;
+use varve_services::commands::{CmdError, SecretInput, Services};
+use varve_services::m2::pubsub::{PubSubEmitter, PubSubEvent, PubSubNames, SubscribeOptions};
+use varve_services::m2::redis_edit::RedisEditRequest;
+use varve_services::sessions::{SessionError, SessionInfo};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
@@ -44,9 +44,10 @@ impl Drop for Fixture {
 fn fixture(name: &str) -> Res<Fixture> {
     let dir = std::env::temp_dir().join(format!("varve-b1-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(&dir, &host)?);
-    let services = varve_app::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(&dir, &host)?);
+    let services =
+        varve_services::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
     Ok(Fixture { services, dir })
 }
 

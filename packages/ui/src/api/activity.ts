@@ -137,7 +137,7 @@ export function clearActivity(connectionId: string | null): Promise<number> {
 /** How much statement text the log keeps (design doc 9.3). */
 export type TextLevel = 'none' | 'normalized' | 'full';
 
-/** `ActivitySettings` in app/src-tauri/src/settings.rs. `retentionDays: null` keeps events forever. */
+/** `ActivitySettings` in crates/services/src/settings.rs. `retentionDays: null` keeps events forever. */
 export interface ActivitySettings {
   textLevel: TextLevel;
   retentionDays: number | null;

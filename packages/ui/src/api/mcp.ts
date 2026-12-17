@@ -1,11 +1,11 @@
 import { call } from './invoke';
 
-/** `RECORDS_CHANGED_EVENT` in app/src-tauri/src/mcp: an MCP tool changed folders, connections or saved queries. */
+/** `RECORDS_CHANGED_EVENT` in crates/services/src/mcp: an MCP tool changed folders, connections or saved queries. */
 export const RECORDS_CHANGED = 'varve://records-changed';
-/** `SETTINGS_CHANGED_EVENT` in app/src-tauri/src/mcp: an MCP tool changed settings. */
+/** `SETTINGS_CHANGED_EVENT` in crates/services/src/mcp: an MCP tool changed settings. */
 export const SETTINGS_CHANGED = 'varve://settings-changed';
 
-/** `McpSettings` in app/src-tauri/src/settings.rs. */
+/** `McpSettings` in crates/services/src/settings.rs. */
 export interface McpSettings {
   /** Serve MCP on 127.0.0.1 while the app runs. Off by default. */
   enabled: boolean;
@@ -13,7 +13,7 @@ export interface McpSettings {
   port: number;
 }
 
-/** `McpStatus` in app/src-tauri/src/mcp. */
+/** `McpStatus` in crates/services/src/mcp. */
 export interface McpStatus {
   settings: McpSettings;
   /** The URL clients connect to while the server runs. */

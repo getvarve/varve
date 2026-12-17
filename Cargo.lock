@@ -6545,21 +6545,9 @@ name = "varve-app"
 version = "0.4.1"
 dependencies = [
  "async-trait",
- "bytes",
- "dirs",
- "getrandom 0.3.4",
- "hmac",
- "http-body-util",
- "hyper",
- "hyper-util",
- "mysql_async",
- "reqwest",
- "rmcp",
  "rustls",
  "serde",
  "serde_json",
- "sha2 0.11.1",
- "subtle",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
@@ -6569,26 +6557,19 @@ dependencies = [
  "thiserror 2.0.21",
  "time",
  "tokio",
- "tokio-util",
  "tracing",
- "tracing-subscriber",
- "uuid",
  "varve-activity",
  "varve-catalog",
  "varve-core",
  "varve-driver",
- "varve-driver-mysql",
- "varve-driver-postgres",
  "varve-driver-redis",
  "varve-extension",
  "varve-glass",
  "varve-live-stats",
  "varve-records",
- "varve-redis-syntax",
- "varve-secrets",
+ "varve-services",
  "varve-sparkle",
  "varve-store",
- "varve-tunnel",
  "window-vibrancy",
 ]
 
@@ -6712,6 +6693,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "varve-ffi"
+version = "0.4.1"
+dependencies = [
+ "async-trait",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "varve-driver",
+ "varve-extension",
+ "varve-records",
+ "varve-secrets",
+ "varve-services",
+]
+
+[[package]]
 name = "varve-glass"
 version = "0.4.1"
 dependencies = [
@@ -6775,6 +6774,48 @@ dependencies = [
  "thiserror 2.0.21",
  "zbus-secret-service-keyring-store",
  "zeroize",
+]
+
+[[package]]
+name = "varve-services"
+version = "0.4.1"
+dependencies = [
+ "async-trait",
+ "bytes",
+ "dirs",
+ "getrandom 0.3.4",
+ "hmac",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "mysql_async",
+ "reqwest",
+ "rmcp",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "subtle",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+ "varve-activity",
+ "varve-catalog",
+ "varve-core",
+ "varve-driver",
+ "varve-driver-mysql",
+ "varve-driver-postgres",
+ "varve-driver-redis",
+ "varve-extension",
+ "varve-live-stats",
+ "varve-records",
+ "varve-redis-syntax",
+ "varve-secrets",
+ "varve-store",
+ "varve-tunnel",
 ]
 
 [[package]]

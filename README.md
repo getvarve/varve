@@ -180,7 +180,10 @@ On macOS, `pnpm tauri build --config app/src-tauri/tauri.sparkle.conf.json` also
 | `crates/store` | `app.db` with migrations per namespace |
 | `crates/extension` | The extension API: commands, migrations, capabilities, job kinds, activity actions, hooks ([docs/extensions.md](docs/extensions.md)) |
 | `crates/jobs`, `redis-syntax` | Job runner (with the Files milestone), Redis console syntax |
+| `crates/services` | Everything the interfaces call: records, sessions, catalogs, plans, live panels, the local MCP server |
+| `crates/ffi` | The C interface of `crates/services` for the native apps |
 | `app/src-tauri` | Tauri shell and the Varve binary |
+| `macos/` | The native macOS app (SwiftUI), in progress |
 | `app/` | Frontend entry |
 | `packages/ui` | The app UI: shell, views, extension slots, design tokens |
 | `vendor/` | Patched `tokio-postgres` and `mysql_async` |

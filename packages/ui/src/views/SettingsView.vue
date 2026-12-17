@@ -257,7 +257,7 @@ async function toggleAutoCheck(): Promise<void> {
   }
 }
 
-// Local MCP server (app/src-tauri/src/mcp): off by default; while on, MCP
+// Local MCP server (crates/services/src/mcp): off by default; while on, MCP
 // clients on this computer that can read the token file change records and
 // settings through the app.
 const mcp = reactive<{ loading: boolean; busy: boolean; loadError: string | null; status: McpStatus | null; port: string }>({

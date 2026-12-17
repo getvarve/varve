@@ -10,14 +10,12 @@
 //! `VARVE_M2_PG18_PORT`, default 55518, and MySQL 8.4 on
 //! `VARVE_M2_MYSQL84_PORT`, default 35084; host `VARVE_M2_HOST`, default
 //! `127.0.0.1`). Run them with
-//! `cargo test -p varve-app --test secret_cache -- --include-ignored`.
+//! `cargo test -p varve-services --test secret_cache -- --include-ignored`.
 
 use std::net::TcpListener;
 use std::sync::Arc;
 
 use varve_activity::ActivityFilter;
-use varve_app::commands::{CmdError, SecretInput, Services, TestTarget, TypedFor};
-use varve_app::sessions::SessionError;
 use varve_core::Engine;
 use varve_driver::ErrorKind;
 use varve_driver::tls_key::{PASSPHRASE_REQUIRED, PASSPHRASE_WRONG};
@@ -26,6 +24,8 @@ use varve_records::{
     SshAuthMethod, SshSettings, TlsSettings,
 };
 use varve_secrets::{CountingStore, MemoryStore, Secret, SecretKey, SecretKind, SecretStore};
+use varve_services::commands::{CmdError, SecretInput, Services, TestTarget, TypedFor};
+use varve_services::sessions::SessionError;
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 type TestResult = Res<()>;
@@ -61,9 +61,9 @@ fn fixture(name: &str) -> Res<Fixture> {
 /// Services on a data directory with a keychain double, as after an app
 /// (re)start: the cache starts empty, the stored settings apply.
 fn services_on(dir: &std::path::Path, keychain: &Keychain) -> Res<Arc<Services>> {
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(dir, &host)?);
-    Ok(varve_app::build_services(
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(dir, &host)?);
+    Ok(varve_services::build_services(
         store,
         dir,
         &host,
@@ -191,7 +191,7 @@ async fn one_connection_reads_the_keychain_once() -> TestResult {
         assert_eq!(s.secret_cache.hits(), 3);
 
         // Remembering off: every session reads the keychain again.
-        s.set_secret_settings(varve_app::settings::SecretSettings {
+        s.set_secret_settings(varve_services::settings::SecretSettings {
             remember_for_session: false,
         })?;
         assert!(s.secret_cache.is_empty());
@@ -763,7 +763,7 @@ async fn the_remember_setting_is_stored() -> TestResult {
     s.save_secret(&profile.id, SecretKindName::DbPassword, secret("pw")?)?;
     assert_eq!(s.secret_cache.len(), 1);
 
-    s.set_secret_settings(varve_app::settings::SecretSettings {
+    s.set_secret_settings(varve_services::settings::SecretSettings {
         remember_for_session: false,
     })?;
     assert!(!s.secret_settings()?.remember_for_session);

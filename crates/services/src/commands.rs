@@ -258,7 +258,7 @@ fn lock_all_without_holding_while_waiting(
 ///
 /// # Errors
 /// The work's own error, or `internal` when it panicked.
-pub(crate) async fn run_blocking<T: Send + 'static>(
+pub async fn run_blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, CmdError> + Send + 'static,
 ) -> Result<T, CmdError> {
     tokio::task::spawn_blocking(work)

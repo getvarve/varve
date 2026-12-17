@@ -4,21 +4,21 @@
 //! Endpoints: `VARVE_LISTEN_PG13_PORT` / `VARVE_LISTEN_PG18_PORT` (defaults
 //! 56713 and 56718) on `VARVE_LISTEN_HOST` (default 127.0.0.1), user
 //! `varve`, password `varve_dev`, database `varve`. Run with
-//! `cargo test -p varve-app --test notify -- --include-ignored`.
+//! `cargo test -p varve-services --test notify -- --include-ignored`.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use varve_activity::{ActivityEvent, ActivityFilter};
-use varve_app::commands::{CmdError, SecretInput, Services};
-use varve_app::m2::notify::{
-    MAX_BATCH, MAX_UNACKED, NotifyBatch, NotifyEmitter, NotifyMessage, NotifyState, NotifyStatus,
-};
-use varve_app::sessions::{SessionError, SessionInfo};
 use varve_core::Engine;
 use varve_driver::{StatementResult, Value};
 use varve_records::{ConnectionInput, ConnectionOptions, Environment};
 use varve_secrets::MemoryStore;
+use varve_services::commands::{CmdError, SecretInput, Services};
+use varve_services::m2::notify::{
+    MAX_BATCH, MAX_UNACKED, NotifyBatch, NotifyEmitter, NotifyMessage, NotifyState, NotifyStatus,
+};
+use varve_services::sessions::{SessionError, SessionInfo};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
@@ -39,9 +39,10 @@ impl Drop for Fixture {
 fn fixture(name: &str) -> Res<Fixture> {
     let dir = std::env::temp_dir().join(format!("varve-notify-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(&dir, &host)?);
-    let services = varve_app::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(&dir, &host)?);
+    let services =
+        varve_services::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
     Ok(Fixture { services, dir })
 }
 

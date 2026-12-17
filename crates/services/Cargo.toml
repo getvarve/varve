@@ -1,0 +1,62 @@
+[package]
+name = "varve-services"
+description = "Everything the Varve interfaces call: records, sessions, catalogs, live panels, plans, the local MCP server. No window code, so every native interface and the Tauri app share it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+varve-core.workspace = true
+varve-driver.workspace = true
+varve-extension.workspace = true
+varve-records.workspace = true
+varve-secrets.workspace = true
+varve-store.workspace = true
+varve-activity = { path = "../activity" }
+varve-catalog = { path = "../catalog" }
+varve-driver-mysql = { path = "../driver-mysql" }
+varve-driver-postgres = { path = "../driver-postgres" }
+varve-driver-redis = { path = "../driver-redis" }
+varve-live-stats = { path = "../live-stats" }
+varve-redis-syntax.workspace = true
+varve-tunnel = { path = "../tunnel" }
+async-trait.workspace = true
+tokio = { workspace = true, features = ["time", "net", "io-std"] }
+# The local MCP server (src/mcp): Streamable HTTP on the loopback address,
+# and the client side of the `varve mcp` stdio bridge (plain HTTP to
+# 127.0.0.1, so reqwest needs no TLS).
+rmcp = { version = "3.8.0", default-features = false, features = ["server", "macros", "transport-streamable-http-server", "transport-io", "client", "transport-streamable-http-client-reqwest"] }
+hyper = { version = "1.12.0", features = ["server", "http1"] }
+hyper-util = { version = "0.1.21", features = ["tokio"] }
+http-body-util = "0.1.5"
+bytes = "1.12.1"
+tokio-util = "0.7.20"
+getrandom = "0.3.4"
+subtle = "2.6.1"
+dirs = "7.0.0"
+# The bridge asks the server to prove it holds the token before sending it
+# (src/mcp/bridge.rs).
+hmac = "0.13.0"
+sha2 = "0.11.1"
+reqwest = { version = "0.13.5", default-features = false }
+# A process that builds a reqwest client needs a rustls crypto provider when
+# another dependency turns on reqwest's rustls without one
+# (ensure_crypto_provider in src/lib.rs): ring, as the drivers use.
+rustls = { version = "0.23.46", default-features = false, features = ["std", "logging", "tls12", "ring"] }
+uuid.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
+
+[dev-dependencies]
+# A plain MySQL client: the baseline the privilege tests compare Varve with.
+mysql_async = { version = "=0.37.1", default-features = false, features = ["minimal-rust", "rustls-tls", "tls12", "ring"] }
+
+[lints]
+workspace = true

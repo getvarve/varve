@@ -64,4 +64,4 @@ Updates take `changes`, merged into the current fields like a JSON merge patch: 
 
 ## Why the server is inside the app
 
-A change to a connection is more than a row in `app.db`: Varve takes its record locks, moves saved secrets out of the keychain when a profile points at another server, and queues keychain removals it retries later. A separate program writing `app.db` would skip all of that. So the server runs in the app process and calls the same services as the window, and `varve mcp` only forwards stdio to it. The code is in `app/src-tauri/src/mcp`; the tests are in `app/src-tauri/tests/mcp.rs`.
+A change to a connection is more than a row in `app.db`: Varve takes its record locks, moves saved secrets out of the keychain when a profile points at another server, and queues keychain removals it retries later. A separate program writing `app.db` would skip all of that. So the server runs in the app process and calls the same services as the window, and `varve mcp` only forwards stdio to it. The code is in `crates/services/src/mcp`; the tests are in `crates/services/tests/mcp.rs`.

@@ -95,7 +95,7 @@ const TLS_RANK: Record<TlsMode, number> = { disable: 0, prefer: 1, require: 2, v
 
 /**
  * The typed (not saved) secrets that may still be used after a profile was
- * edited, by the same rule as `reusable_secrets` in app/src-tauri/src/commands.rs:
+ * edited, by the same rule as `reusable_secrets` in crates/services/src/commands.rs:
  *
  * - the database password only while engine, host (ASCII letters compared
  *   without case), port and user are equal, the route is the same (tunnel on

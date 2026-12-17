@@ -10,10 +10,10 @@ export interface ServerInfo {
   patch: number | null;
 }
 
-/** `SessionPurpose` in app/src-tauri/src/sessions.rs. */
+/** `SessionPurpose` in crates/services/src/sessions.rs. */
 export type SessionPurpose = 'user' | 'metadata' | 'admin';
 
-/** `SessionInfo` in app/src-tauri/src/sessions.rs. */
+/** `SessionInfo` in crates/services/src/sessions.rs. */
 export interface SessionInfo {
   id: string;
   connectionId: string;
@@ -32,7 +32,7 @@ export interface SessionInfo {
   encryption: Encryption;
 }
 
-/** `Encryption` in app/src-tauri/src/sessions.rs. */
+/** `Encryption` in crates/services/src/sessions.rs. */
 export interface Encryption {
   /** The connection uses TLS; `null` when the driver cannot tell. */
   tls: boolean | null;
@@ -114,7 +114,7 @@ export type TestTarget =
   | { kind: 'unsaved'; input: ConnectionInput; basedOn?: string };
 
 /**
- * `TypedFor` in app/src-tauri/src/commands.rs: for each typed secret of a
+ * `TypedFor` in crates/services/src/commands.rs: for each typed secret of a
  * connect call, the profile version it was entered for.
  */
 export interface TypedFor {
@@ -174,7 +174,7 @@ export function listSessions(): Promise<SessionInfo[]> {
   return call<SessionInfo[]>('sessions');
 }
 
-/** `ReloadedSession` in app/src-tauri/src/sessions.rs. */
+/** `ReloadedSession` in crates/services/src/sessions.rs. */
 export interface ReloadedSession {
   connectionId: string;
   /** A transaction was open and the close rolled it back; `null` when a statement was still running. */
