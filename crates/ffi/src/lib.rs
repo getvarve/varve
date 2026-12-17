@@ -23,6 +23,7 @@
 pub mod api;
 pub mod connections;
 pub mod demo;
+pub mod objects;
 pub mod ported;
 pub mod queries;
 pub mod sql_syntax;

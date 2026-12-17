@@ -524,6 +524,126 @@ fn swift_fixtures_match_the_answers() {
         "sql_complete",
         parse(&core.call_blocking("sql_complete", &request)),
     ));
+    // The object browser of the first connection of the tree, waiting for its session.
+    let pg = core
+        .services
+        .tree()
+        .unwrap_or_else(|e| panic!("{e}"))
+        .connections
+        .into_iter()
+        .find(|c| c.name == "PostgreSQL 18")
+        .map(|c| c.id)
+        .unwrap_or_else(|| panic!("no PostgreSQL 18 in the demo"));
+    let browse = json!({ "connectionId": pg }).to_string();
+    answers.push((
+        "objects_needs_session",
+        parse(&core.call_blocking("objects_browse", &browse)),
+    ));
+    // As the core writes it, so a field name the interface reads wrong fails a Swift test.
+    answers.push((
+        "objects_done",
+        json!({ "ok": varve_services::object_tree::browser::Step::Done {
+            lost_sessions: vec!["0190f0aa-0000-7000-8000-000000000003".into()],
+        } }),
+    ));
+    let records = core.services.tree().unwrap_or_else(|e| panic!("{e}"));
+    let expanded: Vec<String> = records
+        .folders
+        .iter()
+        .map(|f| format!("folder:{}", f.id))
+        .chain([format!("connection:{pg}")])
+        .collect();
+    answers.push((
+        "sidebar_items",
+        parse(&core.call_blocking(
+            "sidebar_items",
+            &json!({ "expanded": expanded }).to_string(),
+        )),
+    ));
+    // Loaded objects need a server: the nodes as the tree builds them.
+    let summary = |kind: varve_catalog::ObjectKind, name: &str, schema: Option<&str>| {
+        varve_catalog::ObjectSummary {
+            object: varve_catalog::ObjectRef {
+                kind,
+                database: Some("shop".into()),
+                schema: schema.map(str::to_owned),
+                parent: None,
+                name: name.into(),
+                signature: None,
+            },
+            comment: Some("Orders of the shop".into()),
+            detail: None,
+            flags: Vec::new(),
+            has_children: true,
+            system: false,
+            row_estimate: Some(4_100),
+            size_bytes: Some(16_384),
+        }
+    };
+    let capabilities = varve_catalog::Capabilities {
+        engine: varve_core::Engine::Postgres,
+        kinds: vec![varve_catalog::ObjectKind::Table],
+        editable: vec![varve_catalog::ObjectKind::Table],
+        features: Vec::new(),
+    };
+    let databases = [summary(varve_catalog::ObjectKind::Database, "shop", None)];
+    let root = varve_services::object_tree::nodes::sql_root_nodes(
+        &varve_services::object_tree::nodes::SqlRoot {
+            connection_id: &pg,
+            engine: varve_core::Engine::Postgres,
+            capabilities: &capabilities,
+            databases: &databases,
+            server_kinds: &[],
+            current_database: Some("shop"),
+            include_system: false,
+        },
+    );
+    answers.push((
+        "object_nodes",
+        json!({ "ok": serde_json::to_value(&root).unwrap_or_default() }),
+    ));
+    let table = varve_services::object_tree::overview::overview_rows(vec![summary(
+        varve_catalog::ObjectKind::Table,
+        "orders",
+        Some("public"),
+    )]);
+    let table_node = varve_services::object_tree::overview::row_node(&pg, &table[0]);
+    answers.push((
+        "object_menu",
+        json!({ "ok": varve_services::object_tree::menu::node_menu(&table_node) }),
+    ));
+    answers.push((
+        "overview_prepare",
+        json!({ "ok": varve_services::object_tree::overview::Prepared::Ready {
+            session_id: "0190f0aa-0000-7000-8000-000000000002".into(),
+            engine: varve_core::Engine::Postgres,
+            database: Some("shop".into()),
+            picker_label: "Schema",
+            choices: vec![varve_services::object_tree::overview::Choice {
+                name: "public".into(),
+                system: false,
+            }],
+            choice: Some("public".into()),
+            capabilities: Some(capabilities.clone()),
+            capabilities_error: Some("Could not read what this server supports.".into()),
+        } }),
+    ));
+    let filter = varve_services::object_tree::overview::OverviewFilter::default();
+    let mut rows = table.clone();
+    varve_services::object_tree::overview::sort_rows(&mut rows, Default::default());
+    answers.push((
+        "overview_view",
+        json!({ "ok": crate::objects::ViewWithNodes {
+            view: varve_services::object_tree::overview::OverviewView {
+                chips: varve_services::object_tree::overview::kind_chips(&table),
+                kinds: varve_services::object_tree::overview::effective_kinds(&filter.kinds, &table),
+                total: table.len(),
+                rows,
+            },
+            menus: vec![varve_services::object_tree::menu::node_menu(&table_node)],
+            nodes: vec![table_node],
+        } }),
+    ));
     for (name, mut answer) in answers {
         // The temp folder of this run would put a machine's own path in the
         // committed fixture; a fixed one keeps it the same everywhere.
@@ -794,4 +914,235 @@ fn the_query_methods_answer_without_a_server() {
 
     let history = parse(&core.call_blocking("query_history", r#"{"connectionId": "none"}"#));
     assert_eq!(history.pointer("/ok"), Some(&json!([])), "{history}");
+}
+
+/// A connection of the demo records with `engine`.
+fn demo_connection(core: &Core, engine: &str) -> String {
+    core.services
+        .tree()
+        .unwrap_or_else(|e| panic!("{e}"))
+        .connections
+        .into_iter()
+        .find(|c| serde_json::to_value(c.engine).ok() == Some(json!(engine)))
+        .map(|c| c.id)
+        .unwrap_or_else(|| panic!("no {engine} connection in the demo"))
+}
+
+#[test]
+fn the_object_browser_asks_for_a_session_and_draws_a_status_row() {
+    let (core, _dir) = core();
+    demo::seed(&core.services).unwrap_or_else(|e| panic!("{e}"));
+    let id = demo_connection(&core, "postgres");
+    let request = json!({ "connectionId": id }).to_string();
+    let state = parse(&core.call_blocking("objects_state", &request));
+    assert_eq!(state["ok"]["browsing"], false, "{state}");
+    let step = parse(&core.call_blocking("objects_browse", &request));
+    assert_eq!(
+        step["ok"],
+        json!({ "step": "needsSession", "database": null }),
+        "{step}"
+    );
+    assert_eq!(
+        parse(&core.call_blocking("objects_state", &request))["ok"]["browsing"],
+        true
+    );
+    let tree = core.services.tree().unwrap_or_else(|e| panic!("{e}"));
+    let expanded: Vec<String> = tree
+        .folders
+        .iter()
+        .map(|f| format!("folder:{}", f.id))
+        .chain([format!("connection:{id}")])
+        .collect();
+    let sidebar = json!({ "expanded": expanded }).to_string();
+    let items = parse(&core.call_blocking("sidebar_items", &sidebar));
+    let text = items["ok"].to_string();
+    assert!(
+        text.contains(r#""state":{"message":"Connecting…","status":"loading"}"#),
+        "{text}"
+    );
+    let cancelled = parse(&core.call_blocking("objects_session_cancelled", &request));
+    assert_eq!(cancelled["ok"], Value::Null);
+    let text = parse(&core.call_blocking("sidebar_items", &sidebar))["ok"].to_string();
+    assert!(text.contains(r#""state":{"status":"idle"}"#), "{text}");
+    let gone = parse(&core.call_blocking("objects_disconnect", &request));
+    assert_eq!(gone["ok"], Value::Null);
+    assert_eq!(
+        parse(&core.call_blocking("objects_state", &request))["ok"]["browsing"],
+        false
+    );
+    let overview = parse(&core.call_blocking(
+        "overview_view",
+        &json!({ "connectionId": id, "id": 42 }).to_string(),
+    ));
+    assert_eq!(overview["error"]["kind"], "notFound", "{overview}");
+    let lost = parse(&core.call_blocking(
+        "overview_prepare",
+        &json!({ "connectionId": id, "sessionId": "gone" }).to_string(),
+    ));
+    assert_eq!(lost["error"]["lostSession"], true, "{lost}");
+    let invalid = parse(&core.call_blocking("objects_browse", r#"{"connectionId": 1}"#));
+    assert_eq!(invalid["error"]["kind"], "badRequest");
+    let test_on_database = parse(&core.call_blocking(
+        "connect_start",
+        &json!({ "connectionId": id, "purpose": "test", "database": "x" }).to_string(),
+    ));
+    assert_eq!(test_on_database["error"]["kind"], "badRequest");
+}
+
+#[test]
+fn copy_text_follows_the_node() {
+    let (core, _dir) = core();
+    let node = json!({
+        "type": "object",
+        "key": "objects:c/x",
+        "connectionId": "c",
+        "name": "orders",
+        "summary": {
+            "object": { "kind": "table", "database": "shop", "schema": "public", "parent": null, "name": "orders", "signature": null },
+            "comment": null, "detail": null, "flags": [], "hasChildren": true, "system": false,
+            "rowEstimate": null, "sizeBytes": null
+        }
+    });
+    let copy = |action: &str| {
+        parse(&core.call_blocking(
+            "object_copy_text",
+            &json!({ "engine": "mysql", "node": node, "action": action }).to_string(),
+        ))
+    };
+    assert_eq!(copy("copyQualified")["ok"], "`shop`.`orders`");
+    assert_eq!(copy("copyName")["ok"], "orders");
+    assert_eq!(copy("refresh")["error"]["kind"], "badRequest");
+}
+
+/// The object browser and the overview through the methods, on PostgreSQL
+/// 18 of `dev/docker-compose.yml` (`VARVE_FFI_PG18_PORT`, default 54318,
+/// password `varve_dev`). Run with
+/// `cargo test -p varve-ffi object_browser_on_postgres -- --include-ignored`.
+#[test]
+#[ignore = "needs PostgreSQL 18 of dev/docker-compose.yml"]
+fn the_object_browser_and_the_overview_on_postgres() {
+    let (core, _dir) = core();
+    let port = std::env::var("VARVE_FFI_PG18_PORT").unwrap_or_else(|_| "54318".into());
+    let mut form = parse(&core.call_blocking("connection_form_new", r#"{"engine": "postgres"}"#))
+        ["ok"]["form"]
+        .clone();
+    form["name"] = json!("PG 18");
+    form["host"] = json!("127.0.0.1");
+    form["port"] = json!(port);
+    form["database"] = json!("varve");
+    form["username"] = json!("varve");
+    form["password"] = json!("varve_dev");
+    form["savePassword"] = json!(false);
+    let saved =
+        parse(&core.call_blocking("connection_form_save", &json!({ "form": form }).to_string()));
+    let id = saved["ok"]["profile"]["id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{saved}"))
+        .to_owned();
+    let open = |database: Option<&str>| {
+        let step = parse(&core.call_blocking(
+            "connect_start",
+            &json!({ "connectionId": id, "purpose": "open", "database": database }).to_string(),
+        ));
+        assert_eq!(step["ok"]["state"], "connected", "{step}");
+        step["ok"]["session"]["id"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let base = open(None);
+    let request = json!({ "connectionId": id }).to_string();
+    assert_eq!(
+        parse(&core.call_blocking("objects_browse", &request))["ok"]["step"],
+        "needsSession"
+    );
+    let attach = json!({ "connectionId": id, "sessionId": base }).to_string();
+    assert_eq!(
+        parse(&core.call_blocking("objects_attach", &attach))["ok"],
+        Value::Null
+    );
+    assert_eq!(
+        parse(&core.call_blocking("objects_browse", &request))["ok"]["step"],
+        "done"
+    );
+    let root = format!("connection:{id}");
+    let items =
+        parse(&core.call_blocking("sidebar_items", &json!({ "expanded": [root] }).to_string()));
+    let connection = items["ok"]
+        .as_array()
+        .and_then(|items| items.iter().find(|i| i["key"] == json!(root)))
+        .cloned()
+        .unwrap_or_else(|| panic!("{items}"));
+    let database = |name: &str| {
+        connection["children"]
+            .as_array()
+            .and_then(|c| c.iter().find(|i| i["item"]["node"]["name"] == json!(name)))
+            .and_then(|i| i["key"].as_str())
+            .map(str::to_owned)
+            .unwrap_or_else(|| panic!("no database {name}: {connection}"))
+    };
+    let varve = database("varve");
+    let expand = |key: &str| {
+        parse(&core.call_blocking(
+            "objects_expand",
+            &json!({ "connectionId": id, "key": key }).to_string(),
+        ))
+    };
+    assert_eq!(expand(&varve)["ok"]["step"], "done");
+    let postgres = database("postgres");
+    assert_eq!(
+        expand(&postgres)["ok"],
+        json!({ "step": "needsSession", "database": "postgres" })
+    );
+    let other = open(Some("postgres"));
+    let attach = json!({ "connectionId": id, "database": "postgres", "sessionId": other });
+    core.call_blocking("objects_attach", &attach.to_string());
+    assert_eq!(expand(&postgres)["ok"]["step"], "done");
+    let items = parse(&core.call_blocking(
+        "sidebar_items",
+        &json!({ "expanded": [root], "objectExpanded": [varve, postgres] }).to_string(),
+    ));
+    let text = items["ok"].to_string();
+    assert!(text.contains(r#""name":"public""#), "{text}");
+
+    let prepared = parse(&core.call_blocking(
+        "overview_prepare",
+        &json!({ "connectionId": id, "sessionId": base, "database": "postgres" }).to_string(),
+    ));
+    assert_eq!(prepared["ok"]["status"], "ready", "{prepared}");
+    assert_eq!(prepared["ok"]["sessionId"], json!(other));
+    assert_eq!(prepared["ok"]["choice"], "public");
+    let listed = parse(&core.call_blocking(
+        "overview_list",
+        &json!({ "connectionId": id, "sessionId": other, "database": "postgres", "choice": "public" })
+            .to_string(),
+    ));
+    let listing = listed["ok"]["id"]
+        .as_u64()
+        .unwrap_or_else(|| panic!("{listed}"));
+    let view = parse(&core.call_blocking(
+        "overview_view",
+        &json!({ "connectionId": id, "id": listing }).to_string(),
+    ));
+    assert!(view["ok"]["total"].is_u64(), "{view}");
+    assert_eq!(
+        view["ok"]["rows"].as_array().map(Vec::len),
+        view["ok"]["nodes"].as_array().map(Vec::len)
+    );
+    core.call_blocking("overview_forget", &json!({ "id": listing }).to_string());
+    core.call_blocking("objects_disconnect", &request);
+    let sessions = parse(&core.call_blocking("sessions", "{}"));
+    let open_ids: Vec<Value> = sessions["ok"]
+        .as_array()
+        .map(|s| s.iter().map(|s| s["id"].clone()).collect())
+        .unwrap_or_default();
+    assert!(
+        !open_ids.contains(&json!(other)),
+        "the database session closed"
+    );
+    assert!(
+        open_ids.contains(&json!(base)),
+        "the connection's own stays"
+    );
+    core.call_blocking("close_session", &json!({ "sessionId": base }).to_string());
 }

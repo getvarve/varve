@@ -30,7 +30,8 @@ pub const WINDOW_ONLY: &[&str] = &[
 ];
 
 /// Tauri commands whose work a native method does in another shape, with
-/// that method. The editor sends its whole form and the services run the
+/// that method. The object browser and the overview read the catalog in
+/// the core, which answers with the tree and the listing to draw. The editor sends its whole form and the services run the
 /// steps the Vue UI ran one command at a time; a connect answers prompts
 /// through a flow instead of being called again with the typed secrets. A
 /// run keeps its output in the core, which writes and records exports.
@@ -46,6 +47,13 @@ pub const REPLACED: &[(&str, &str)] = &[
     ("execute", "query_run"),
     ("cancel", "query_cancel"),
     ("record_export", "query_export"),
+    ("catalog_capabilities", "overview_prepare"),
+    ("catalog_databases", "objects_browse"),
+    ("catalog_schemas", "objects_expand"),
+    ("catalog_kinds", "objects_expand"),
+    ("catalog_list", "objects_expand"),
+    ("redis_keyspace", "objects_browse"),
+    ("open_database_session", "connect_start"),
 ];
 
 /// Tauri commands the native apps cannot call yet. Shrinks as screens are
@@ -69,19 +77,12 @@ pub const NOT_PORTED: &[&str] = &[
     "redis_key_info",
     "redis_read_value",
     "redis_select_db",
-    "redis_keyspace",
-    "catalog_capabilities",
-    "catalog_databases",
-    "catalog_schemas",
-    "catalog_kinds",
-    "catalog_list",
     "catalog_describe",
     "catalog_ddl",
     "catalog_drop_impact",
     "catalog_engines",
     "catalog_row_count",
     "catalog_available_extensions",
-    "open_database_session",
     "edit_plan",
     "edit_apply",
     "ddl_apply",

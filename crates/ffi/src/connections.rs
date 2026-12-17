@@ -60,6 +60,10 @@ enum PurposeName {
 struct ConnectStart {
     connection_id: String,
     purpose: PurposeName,
+    /// With `open`: the database to open the session on (the object
+    /// browser's sessions on other PostgreSQL databases).
+    #[serde(default)]
+    database: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -233,10 +237,15 @@ async fn connect_start(core: &Arc<Core>, request: &str) -> Result<Value, CallErr
     let ConnectStart {
         connection_id,
         purpose,
+        database,
     } = decode_required(request)?;
-    let purpose = match purpose {
-        PurposeName::Open => Purpose::Open,
-        PurposeName::Test => Purpose::Test,
+    let purpose = match (purpose, database) {
+        (PurposeName::Open, None) => Purpose::Open,
+        (PurposeName::Open, Some(database)) => Purpose::OpenDatabase(database),
+        (PurposeName::Test, None) => Purpose::Test,
+        (PurposeName::Test, Some(_)) => {
+            return Err(Failure::new("badRequest", "a test takes no `database`").into());
+        }
     };
     let step = core
         .flows

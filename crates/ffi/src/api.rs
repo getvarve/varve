@@ -11,7 +11,8 @@
 //! Answers are `{"ok": ...}` or `{"error": ...}`. An error is the services'
 //! own [`CmdError`] as the Vue UI gets it (`{"kind": "invalid", "message":
 //! ...}` and so on) with what to show for it under `presented` (`{"title",
-//! "message", "code"?, "detail"?, "hint"?}`), or a [`Failure`] of this crate.
+//! "message", "code"?, "detail"?, "hint"?}`) and whether the session is gone
+//! under `lostSession`, or a [`Failure`] of this crate.
 
 // The services return their large `CmdError` as it is (its shape is the
 // contract with every interface); `CallError` boxes it once it reaches this
@@ -35,6 +36,8 @@ use varve_services::commands::{CmdError, Services, run_blocking};
 use varve_services::connect_flow::TypedSecretVault;
 use varve_services::connection_editor::ConnectFlows;
 use varve_services::mcp::{McpHost, RECORDS_CHANGED_EVENT, SETTINGS_CHANGED_EVENT};
+use varve_services::object_tree::browser::ObjectBrowser;
+use varve_services::object_tree::overview::Overviews;
 use varve_services::query_runs::QueryRuns;
 use varve_services::workspace_tree::{build_tree, filter_tree};
 
@@ -83,10 +86,14 @@ impl From<Failure> for CallError {
 impl CallError {
     fn to_json(&self) -> Value {
         let encoded = match self {
-            // With the words every interface shows for it (`presented`).
+            // With the words every interface shows for it (`presented`), and
+            // whether the session is gone (`lostSession`): the interface
+            // forgets it, so the next call opens a new one.
             Self::Services(error) => serde_json::to_value(error.as_ref()).and_then(|mut value| {
                 value["presented"] =
                     serde_json::to_value(varve_services::present::present_error(error))?;
+                value["lostSession"] =
+                    Value::Bool(varve_services::query_runs::is_lost_session(error));
                 Ok(value)
             }),
             Self::Failure(failure) => serde_json::to_value(failure),
@@ -207,6 +214,10 @@ pub struct Core {
     pub flows: ConnectFlows,
     /// Query runs kept for copy, export and the value panel.
     pub runs: QueryRuns,
+    /// The object trees of the sidebar.
+    pub objects: ObjectBrowser,
+    /// The listings of the open overviews.
+    pub overviews: Overviews,
     runtime: tokio::runtime::Runtime,
     calls: Mutex<HashMap<u64, CancellationToken>>,
     next_call: AtomicU64,
@@ -248,6 +259,15 @@ impl Core {
         runtime.spawn(varve_services::run_retention(Arc::clone(&services)));
         runtime.spawn(varve_services::run_metadata_reaper(Arc::clone(&services)));
         services.retry_keychain_cleanup_in_background();
+        let objects = ObjectBrowser::with_listener({
+            let events = Arc::clone(&events);
+            Box::new(move |connection_id| {
+                events.emit(
+                    crate::objects::OBJECTS_CHANGED_EVENT,
+                    json!({ "connectionId": connection_id }),
+                );
+            })
+        });
         tracing::info!(path = %data_dir.display(), "Varve core started");
         Ok(Self {
             services,
@@ -258,6 +278,8 @@ impl Core {
             vault: Arc::new(TypedSecretVault::default()),
             flows: ConnectFlows::default(),
             runs: QueryRuns::default(),
+            objects,
+            overviews: Overviews::default(),
             runtime,
             calls: Mutex::new(HashMap::new()),
             next_call: AtomicU64::new(1),
@@ -356,6 +378,23 @@ pub const METHODS: &[&str] = &[
     "delete_query",
     "sql_highlight",
     "sql_complete",
+    "objects_browse",
+    "objects_attach",
+    "objects_expand",
+    "objects_refresh",
+    "objects_retry",
+    "objects_session_cancelled",
+    "objects_disconnect",
+    "objects_session_gone",
+    "objects_set_include_system",
+    "objects_state",
+    "sidebar_items",
+    "sidebar_collapse_plan",
+    "object_copy_text",
+    "overview_prepare",
+    "overview_list",
+    "overview_view",
+    "overview_forget",
 ];
 
 /// What `app_info` answers: the Tauri app's `AppInfo` without its window
@@ -497,6 +536,9 @@ pub async fn dispatch(core: &Arc<Core>, method: &str, request: &str) -> Result<V
                 return result;
             }
             if let Some(result) = crate::queries::dispatch(core, other, request).await {
+                return result;
+            }
+            if let Some(result) = crate::objects::dispatch(core, other, request).await {
                 return result;
             }
             match crate::sql_syntax::dispatch(other, request) {
