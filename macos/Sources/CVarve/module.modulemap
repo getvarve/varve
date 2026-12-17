@@ -1,0 +1,11 @@
+module CVarve [system] {
+    header "../../../crates/ffi/include/varve.h"
+    link "varve_ffi"
+    link framework "Security"
+    link framework "CoreFoundation"
+    link framework "SystemConfiguration"
+    link "z"
+    link "iconv"
+    link "resolv"
+    export *
+}

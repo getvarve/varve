@@ -284,7 +284,7 @@ jobs:
               # m2: these tests are written for MySQL 8.0 or 8.4 (collation
               # restores, the second route to one server) or for two MariaDB
               # twins started with docker run, so they need the full matrix.
-              cargo test -p varve-app --no-fail-fast --test services --test privileges --test m2 --test page_reload -- \
+              cargo test -p varve-services --no-fail-fast --test services --test privileges --test m2 --test page_reload -- \
                 --include-ignored --exact \
                 --skip a_cancel_before_the_script_starts_stops_the_ddl \
                 --skip a_failed_run_keeps_a_valid_pending_restore_valid \
@@ -400,6 +400,33 @@ jobs:
       - run: pnpm test:scripts
       - name: Build Varve
         run: pnpm tauri build --debug --no-bundle
+
+  # The native macOS app (macos/): the Rust core as a static library, then
+  # the SwiftPM package and its tests (the fixture contract with Rust and the
+  # live core in a temp folder). Not part of any release yet.
+  macos-native:
+    name: macOS native (build, test)
+    needs: [rust]
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: macos-native
+      - name: Rust core
+        run: PROFILE=dev macos/scripts/build-rust.sh
+      - name: Fixtures match the Rust answers
+        run: cargo test -p varve-ffi swift_fixtures_match_the_answers
+      - name: Swift build
+        working-directory: macos
+        run: swift build --product Varve
+      - name: Swift tests
+        working-directory: macos
+        run: swift test
 
   # Upgrades from Varve Community 0.1.7 to the installers of this commit, the way users do, on
   # fresh runners: the NSIS hook (app/src-tauri/windows/hooks.nsh) and install.ps1, the MSI with

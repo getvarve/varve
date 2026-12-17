@@ -26,7 +26,7 @@ export interface DriverError {
   partial?: PartialOutput | null;
 }
 
-/** `SessionError` in app/src-tauri/src/sessions.rs. */
+/** `SessionError` in crates/services/src/sessions.rs. */
 export type SessionError =
   | { kind: 'driver'; error: DriverError }
   | { kind: 'notFound'; sessionId: string }
@@ -55,7 +55,7 @@ export type LiveError =
   | { kind: 'driver'; error: DriverError }
   | { kind: 'notFound' | 'unsupported' | 'invalid' | 'unexpected'; message: string };
 
-/** `CmdError` in app/src-tauri/src/commands.rs. */
+/** `CmdError` in crates/services/src/commands.rs. */
 export type CmdError =
   | { kind: 'invalid'; message: string }
   | { kind: 'notFound'; message: string }

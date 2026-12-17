@@ -10,16 +10,16 @@
 //! `VARVE_PRIV_HOST`, the root password from `VARVE_MYSQL_ROOT_PASSWORD`.
 //! `VARVE_ONLY_SERVERS` (compose service names such as `mysql-9.7,mariadb-12.3`)
 //! limits the run to those servers; CI uses it to test only the newest versions.
-//! Run with `cargo test -p varve-app --test privileges -- --include-ignored`.
+//! Run with `cargo test -p varve-services --test privileges -- --include-ignored`.
 
 use std::sync::Arc;
 
 use varve_activity::ActivityFilter;
-use varve_app::commands::{SecretInput, Services};
-use varve_app::sessions::SessionInfo;
 use varve_core::Engine;
 use varve_records::{ConnectionInput, Environment};
 use varve_secrets::MemoryStore;
+use varve_services::commands::{SecretInput, Services};
+use varve_services::sessions::SessionInfo;
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
@@ -37,9 +37,10 @@ impl Drop for Fixture {
 fn fixture(name: &str) -> Res<Fixture> {
     let dir = std::env::temp_dir().join(format!("varve-priv-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(&dir, &host)?);
-    let services = varve_app::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(&dir, &host)?);
+    let services =
+        varve_services::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
     Ok(Fixture { services, dir })
 }
 

@@ -2,7 +2,7 @@
 //! grid editing, live panels) against the shared M2 server matrix
 //! (compose project `varve-m2`). Objects use the prefix `m2_ipc`.
 //!
-//! Run with `cargo test -p varve-app --test m2 -- --include-ignored`.
+//! Run with `cargo test -p varve-services --test m2 -- --include-ignored`.
 //! `VARVE_ONLY_SERVERS` (compose service names such as `postgres-18,mysql-9.7`)
 //! limits the tests that loop over every server to those servers.
 
@@ -10,11 +10,6 @@ use std::sync::Arc;
 
 use serde_json::json;
 use varve_activity::ActivityFilter;
-use varve_app::commands::{CmdError, SecretInput, Services};
-use varve_app::m2::editors::EngineChange;
-use varve_app::m2::live_redis::{ConfigRequest, FunctionRequest};
-use varve_app::m2::plans::StoredPlan;
-use varve_app::sessions::{SessionError, SessionInfo};
 use varve_catalog::data_edit::{ApplyOutcome, PlanOptions, RowChange, TableTarget};
 use varve_catalog::explain::ExplainOptions;
 use varve_catalog::{Container, EditPlan, ObjectKind, ObjectRef};
@@ -24,6 +19,11 @@ use varve_live_stats::redis::MemoryScanOptions;
 use varve_live_stats::sql::{KillTarget, LiveError, VariableChange};
 use varve_records::{ConnectionInput, ConnectionOptions, Environment};
 use varve_secrets::MemoryStore;
+use varve_services::commands::{CmdError, SecretInput, Services};
+use varve_services::m2::editors::EngineChange;
+use varve_services::m2::live_redis::{ConfigRequest, FunctionRequest};
+use varve_services::m2::plans::StoredPlan;
+use varve_services::sessions::{SessionError, SessionInfo};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
@@ -42,17 +42,18 @@ impl Drop for Fixture {
 fn fixture(name: &str) -> Res<Fixture> {
     let dir = std::env::temp_dir().join(format!("varve-m2-ipc-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(&dir, &host)?);
-    let services = varve_app::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(&dir, &host)?);
+    let services =
+        varve_services::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
     Ok(Fixture { services, dir })
 }
 
 /// Services on an existing data directory, as after an app restart.
 fn services_on(dir: &std::path::Path) -> Res<Arc<Services>> {
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(dir, &host)?);
-    Ok(varve_app::build_services(
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(dir, &host)?);
+    Ok(varve_services::build_services(
         store,
         dir,
         &host,
@@ -2575,9 +2576,9 @@ async fn failed_keychain_removals_are_retried() -> TestResult {
     let dir = std::env::temp_dir().join(format!("varve-m2-ipc-r4-6-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let keychain = Arc::new(FlakyKeychain::default());
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(&dir, &host)?);
-    let s = varve_app::build_services(
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(&dir, &host)?);
+    let s = varve_services::build_services(
         store,
         &dir,
         &host,
@@ -3141,9 +3142,9 @@ async fn keychain_cleanup_never_deletes_a_secret_being_saved() -> TestResult {
     let dir = std::env::temp_dir().join(format!("varve-m2-ipc-r5-2-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let keychain = Arc::new(FlakyKeychain::default());
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(&dir, &host)?);
-    let s = varve_app::build_services(
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(&dir, &host)?);
+    let s = varve_services::build_services(
         store,
         &dir,
         &host,
@@ -3579,9 +3580,9 @@ async fn secret_saves_and_edits_never_relist_the_old_servers_secret() -> TestRes
     let dir = std::env::temp_dir().join(format!("varve-m2-ipc-r6-3-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let keychain = Arc::new(FlakyKeychain::default());
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(&dir, &host)?);
-    let s = varve_app::build_services(
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(&dir, &host)?);
+    let s = varve_services::build_services(
         store,
         &dir,
         &host,
@@ -3753,9 +3754,9 @@ fn flaky_services(name: &str) -> Res<(Arc<Services>, Arc<FlakyKeychain>, std::pa
     let dir = std::env::temp_dir().join(format!("varve-m2-ipc-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let keychain = Arc::new(FlakyKeychain::default());
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(&dir, &host)?);
-    let s = varve_app::build_services(
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(&dir, &host)?);
+    let s = varve_services::build_services(
         store,
         &dir,
         &host,
@@ -5964,7 +5965,7 @@ async fn init_sql_privilege_statements_are_logged_at_open() -> TestResult {
             .filter(|e| tested(e))
             .count();
         s.test_connection(
-            varve_app::commands::TestTarget::Saved {
+            varve_services::commands::TestTarget::Saved {
                 id: profile.id.clone(),
             },
             Some(secret("varve_dev")?),

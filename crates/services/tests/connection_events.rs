@@ -8,19 +8,19 @@
 //! `VARVE_M2_MYSQL84_PORT` (35084, TLS on) and Redis 8.10 on
 //! `VARVE_M2_REDIS810_PORT` (64081, no TLS), host `VARVE_M2_HOST`
 //! (`127.0.0.1`). Run them with
-//! `cargo test -p varve-app --test connection_events -- --include-ignored`.
+//! `cargo test -p varve-services --test connection_events -- --include-ignored`.
 
 use std::net::TcpListener;
 use std::sync::Arc;
 
 use varve_activity::{ActivityEvent, ActivityFilter, ActivityOrder, SortColumn, SortDirection};
-use varve_app::commands::{CmdError, ExportRecord, SecretInput, Services, TestTarget};
 use varve_core::Engine;
 use varve_driver::TlsMode;
 use varve_records::{
     ConnectionInput, ConnectionOptions, Environment, SshAuthMethod, SshSettings, TlsSettings,
 };
 use varve_secrets::MemoryStore;
+use varve_services::commands::{CmdError, ExportRecord, SecretInput, Services, TestTarget};
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 type TestResult = Res<()>;
@@ -42,9 +42,10 @@ fn fixture(name: &str) -> Res<Fixture> {
         std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&dir);
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(&dir, &host)?);
-    let services = varve_app::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(&dir, &host)?);
+    let services =
+        varve_services::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
     Ok(Fixture { services, dir })
 }
 

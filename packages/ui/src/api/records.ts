@@ -126,7 +126,7 @@ export interface FolderContents {
 export type FolderDeleteMode = 'move_contents_to_parent' | 'delete_contents';
 export type ReorderKind = 'folders' | 'connections' | 'queries';
 
-/** `Tree` in app/src-tauri/src/commands.rs. */
+/** `Tree` in crates/services/src/commands.rs. */
 export interface WorkspaceRecords {
   folders: Folder[];
   connections: ConnectionProfile[];

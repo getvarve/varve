@@ -1,0 +1,60 @@
+{
+  "ok": {
+    "engines": [
+      {
+        "code": "PG",
+        "engine": "postgres",
+        "name": "PostgreSQL",
+        "versions": "13 and later"
+      },
+      {
+        "code": "MY",
+        "engine": "mysql",
+        "name": "MySQL",
+        "versions": "8.0 and later"
+      },
+      {
+        "code": "MA",
+        "engine": "mariadb",
+        "name": "MariaDB",
+        "versions": "10.6 and later"
+      },
+      {
+        "code": "RD",
+        "engine": "redis",
+        "name": "Redis",
+        "versions": "6.2 and later"
+      }
+    ],
+    "environments": [
+      {
+        "environment": "development",
+        "help": "Local or personal databases. No extra safety checks beyond what you turn on.",
+        "label": "Development",
+        "short": "Dev",
+        "tag": "Dev"
+      },
+      {
+        "environment": "test",
+        "help": "Shared test databases. Shown in blue so you can tell them apart from production.",
+        "label": "Test",
+        "short": "Test",
+        "tag": "Test"
+      },
+      {
+        "environment": "staging",
+        "help": "Pre-production copies. Shown in amber in the tree, on tabs and in the status bar.",
+        "label": "Staging",
+        "short": "Staging",
+        "tag": "Staging"
+      },
+      {
+        "environment": "production",
+        "help": "Production shows red in the tree, on tabs and in the status bar. Destructive statements always ask for confirmation, and you type the connection name before they run.",
+        "label": "Production",
+        "short": "Production",
+        "tag": "Prod"
+      }
+    ]
+  }
+}

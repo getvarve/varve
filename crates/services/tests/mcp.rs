@@ -3,7 +3,7 @@
 //! port. No database servers needed.
 //!
 //! ```sh
-//! cargo test -p varve-app --test mcp
+//! cargo test -p varve-services --test mcp
 //! ```
 
 use std::net::{Ipv4Addr, SocketAddr};
@@ -18,12 +18,12 @@ use rmcp::transport::StreamableHttpClientTransport;
 use rmcp::transport::streamable_http_client::StreamableHttpClientTransportConfig;
 use rmcp::{RoleClient, ServiceExt};
 use serde_json::{Value, json};
-use varve_app::commands::{CmdError, Services};
-use varve_app::mcp::server::{self, RunningServer};
-use varve_app::mcp::{self, McpController, McpHost, TokenCell};
-use varve_app::settings::McpSettings;
 use varve_records::SecretKindName;
 use varve_secrets::{MemoryStore, SecretKey, SecretKind};
+use varve_services::commands::{CmdError, Services};
+use varve_services::mcp::server::{self, RunningServer};
+use varve_services::mcp::{self, McpController, McpHost, TokenCell};
+use varve_services::settings::McpSettings;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 type Client = RunningService<RoleClient, ()>;
@@ -82,10 +82,10 @@ impl Drop for Fixture {
 fn fixture(name: &str) -> Result<Fixture, Box<dyn std::error::Error>> {
     let dir = std::env::temp_dir().join(format!("varve-mcp-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let extensions = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(&dir, &extensions)?);
+    let extensions = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(&dir, &extensions)?);
     let services =
-        varve_app::build_services(store, &dir, &extensions, Arc::new(MemoryStore::default()))?;
+        varve_services::build_services(store, &dir, &extensions, Arc::new(MemoryStore::default()))?;
     Ok(Fixture {
         services,
         host: Arc::new(FakeHost::default()),

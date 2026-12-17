@@ -1,0 +1,122 @@
+import SwiftUI
+import VarveKit
+
+/// The system sidebar: edge to edge, the system's selection, section headers and fold button.
+/// Rows show SF Symbols in the sidebar's tint and plain counts; the footer is a plain row.
+struct SidebarView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.appearsActive) private var appearsActive
+
+    var body: some View {
+        @Bindable var model = model
+        List(selection: $model.selection) {
+            if model.isReady {
+                Section("Personal") {
+                    if model.shownTree.isEmpty, !model.filter.isEmpty {
+                        Text("Nothing matches “\(model.filter)”")
+                            .foregroundStyle(.secondary)
+                            .selectionDisabled()
+                    }
+                    OutlineGroup(model.shownTree, children: \.children) { node in
+                        SidebarRow(node: node)
+                            .tag(node.key)
+                    }
+                }
+            }
+        }
+        .listStyle(.sidebar)
+        .searchable(text: $model.filter, placement: .sidebar, prompt: "Filter")
+        .safeAreaInset(edge: .bottom) {
+            // Looks like the rows above it: primary text and an icon in the sidebar's tint, both
+            // dimmed like the rows while the window is in the background.
+            Button { model.beginNewFolder() } label: {
+                Label {
+                    Text("New folder")
+                        .foregroundStyle(appearsActive ? .primary : .secondary)
+                } icon: {
+                    Image(systemName: "folder.badge.plus")
+                        .foregroundStyle(appearsActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(!model.isReady)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+        }
+    }
+}
+
+/// One row of the tree.
+private struct SidebarRow: View {
+    @Environment(AppModel.self) private var model
+    let node: TreeNode
+
+    var body: some View {
+        switch node {
+        case .folder(_, let folder, _):
+            Label(folder.name, systemImage: node.symbol)
+                .badge(connectionCount(in: node))
+        case .connection(_, let connection, let address, _):
+            Label(connection.name, systemImage: node.symbol)
+                .badge(environmentBadge(connection.environment))
+                .help("\(model.display?.engine(connection.engine)?.name ?? connection.engine.rawValue), \(address)")
+        case .query(_, let query, _):
+            Label(query.name, systemImage: node.symbol)
+        }
+    }
+
+    /// The connections in a folder and its subfolders, as a plain count.
+    private func connectionCount(in node: TreeNode) -> Int {
+        (node.children ?? []).reduce(0) { total, child in
+            switch child {
+            case .folder: total + connectionCount(in: child)
+            case .connection: total + 1
+            case .query: total
+            }
+        }
+    }
+
+    /// The environment's short word at the end of the row, in its own color.
+    private func environmentBadge(_ environment: ConnectionEnvironment) -> Text {
+        let word = model.display?.environment(environment)?.tag ?? environment.rawValue.capitalized
+        return Text(word).foregroundStyle(environment.tint)
+    }
+}
+
+/// The environment's word in its own color, for the detail pane.
+struct EnvironmentTag: View {
+    @Environment(AppModel.self) private var model
+    let environment: ConnectionEnvironment
+
+    var body: some View {
+        Text(model.display?.environment(environment)?.label ?? environment.rawValue)
+            .foregroundStyle(environment.tint)
+            .help(model.display?.environment(environment)?.help ?? "")
+    }
+}
+
+extension ConnectionEnvironment {
+    /// The color the Tauri app uses for the environment: green, blue, amber, red.
+    var tint: Color {
+        switch self {
+        case .development: .green
+        case .test: .blue
+        case .staging: .orange
+        case .production: .red
+        }
+    }
+}
+
+extension TreeNode {
+    /// The SF Symbol of the node.
+    var symbol: String {
+        switch self {
+        case .folder: "folder"
+        case .connection(_, let connection, _, _):
+            connection.engine == .redis ? "square.stack.3d.up" : "cylinder"
+        case .query: "doc.text"
+        }
+    }
+}

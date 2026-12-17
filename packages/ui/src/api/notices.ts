@@ -2,7 +2,7 @@ import { call } from './invoke';
 import type { SecretKindName } from './records';
 
 /**
- * `PendingRestore` in app/src-tauri/src/m2/mod.rs: a database whose default
+ * `PendingRestore` in crates/services/src/m2/mod.rs: a database whose default
  * collation a DDL run left changed and could not set back.
  */
 export interface PendingRestore {
@@ -27,7 +27,7 @@ export interface PendingRestore {
   recordedAt: number;
 }
 
-/** `PendingDeletion` in app/src-tauri/src/keychain_cleanup.rs: a keychain entry still to be removed. */
+/** `PendingDeletion` in crates/services/src/keychain_cleanup.rs: a keychain entry still to be removed. */
 export interface PendingDeletion {
   connectionId: string;
   kind: SecretKindName;

@@ -594,7 +594,7 @@ export async function redisMemoryAnalysisStop(sessionId: string, runId: string):
   await call<unknown>('redis_memory_analysis_stop', { sessionId, runId });
 }
 
-// Redis config, functions and topology (app/src-tauri/src/m2/live_redis.rs).
+// Redis config, functions and topology (crates/services/src/m2/live_redis.rs).
 
 /** `ConfigEntry` in crates/live-stats/src/redis/config.rs. */
 export interface ConfigEntry {

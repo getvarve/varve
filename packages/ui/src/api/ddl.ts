@@ -2,7 +2,7 @@
  * Object details, DDL and the engine-specific object editors (M2).
  *
  * Mirrors `crates/catalog/src/model.rs`, `crates/catalog/src/postgres/**`,
- * `crates/catalog/src/mysql/**`, `app/src-tauri/src/m2/{editors,ddl,plans}.rs`.
+ * `crates/catalog/src/mysql/**`, `crates/services/src/m2/{editors,ddl,plans}.rs`.
  * Optional result fields are always present and `null` when empty.
  *
  * Integers: 64-bit values that can pass 2^53 (sequence values and limits,
@@ -1415,7 +1415,7 @@ export interface DdlApplied {
 }
 
 // ---------------------------------------------------------------------------
-// Drop impact (app/src-tauri/src/m2/impact.rs)
+// Drop impact (crates/services/src/m2/impact.rs)
 // ---------------------------------------------------------------------------
 
 /**

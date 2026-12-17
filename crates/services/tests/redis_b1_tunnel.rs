@@ -5,7 +5,7 @@
 //!
 //! ```text
 //! VARVE_TUNNEL_SSH_PORT=22022 docker compose -p <name> -f crates/tunnel/tests/docker-compose.yml up -d --wait
-//! cargo test -p varve-app --test redis_b1_tunnel -- --include-ignored
+//! cargo test -p varve-services --test redis_b1_tunnel -- --include-ignored
 //! docker compose -p <name> -f crates/tunnel/tests/docker-compose.yml down -v
 //! ```
 //!
@@ -15,12 +15,12 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use varve_app::commands::{CmdError, SecretInput, Services};
-use varve_app::m2::pubsub::{PubSubEmitter, PubSubEvent, PubSubNames, SubscribeOptions};
 use varve_core::Engine;
 use varve_driver::Value;
 use varve_records::{ConnectionInput, Environment, SshAuthMethod, SshSettings};
 use varve_secrets::MemoryStore;
+use varve_services::commands::{CmdError, SecretInput, Services};
+use varve_services::m2::pubsub::{PubSubEmitter, PubSubEvent, PubSubNames, SubscribeOptions};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -38,9 +38,10 @@ impl Drop for Fixture {
 fn fixture(name: &str) -> Result<Fixture, Box<dyn std::error::Error>> {
     let dir = std::env::temp_dir().join(format!("varve-b1t-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(&dir, &host)?);
-    let services = varve_app::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(&dir, &host)?);
+    let services =
+        varve_services::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
     Ok(Fixture { services, dir })
 }
 

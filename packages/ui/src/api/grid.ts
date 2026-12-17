@@ -13,7 +13,7 @@ import { execute } from './sessions';
 import type { Planned } from './plans';
 
 // ---------------------------------------------------------------------------
-// Server-held plans (app/src-tauri/src/m2/plans.rs)
+// Server-held plans (crates/services/src/m2/plans.rs)
 // ---------------------------------------------------------------------------
 
 export type { EditPlan, Planned } from './plans';
@@ -178,7 +178,7 @@ export function runGridQuery(sessionId: string, sql: string, maxRows: number): P
 }
 
 // ---------------------------------------------------------------------------
-// Object editors (crates/catalog/src/model.rs EditPlan, app/src-tauri/src/m2/editors.rs)
+// Object editors (crates/catalog/src/model.rs EditPlan, crates/services/src/m2/editors.rs)
 // ---------------------------------------------------------------------------
 
 // One definition of the change unions and the edit calls (api/ddl.ts); the designer's variants are below.

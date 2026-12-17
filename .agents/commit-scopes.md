@@ -16,7 +16,10 @@ Every commit uses Conventional Commits with one of these scopes: `<type>(<scope>
 | `store` | `crates/store`: local `app.db` and migrations |
 | `secrets` | `crates/secrets`: OS keychain |
 | `tunnel` | `crates/tunnel`: SSH tunnels |
+| `services` | `crates/services`: the services every interface calls (records, sessions, catalogs, plans, live panels, MCP server) |
+| `ffi` | `crates/ffi`: the C interface of the services for the native apps |
 | `app` | `app/src-tauri`: Tauri commands, events, extension loading |
+| `macos` | `macos/`: the native SwiftUI app |
 | `server` | `apps/api`, `docker/api`, `compose*.yaml`: the Varve server |
 | `ui` | `app/src`: Vue UI and extension slots |
 | `docs` | `docs/`, README, contributing |

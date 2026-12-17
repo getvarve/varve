@@ -1,0 +1,201 @@
+import SwiftUI
+import VarveKit
+
+struct ContentView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        NavigationSplitView {
+            SidebarView()
+                .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 360)
+        } detail: {
+            DetailView()
+        }
+        .sheet(item: $model.newFolder) { request in
+            NewFolderSheet(request: request)
+        }
+        .alert(item: $model.alert) { alert in
+            Alert(title: Text(alert.title), message: Text(alert.message))
+        }
+    }
+}
+
+/// What the selected node shows.
+private struct DetailView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        switch model.phase {
+        case .starting:
+            ProgressView()
+                .controlSize(.small)
+        case .failed(let message):
+            ContentUnavailableView(
+                "Varve could not start",
+                systemImage: "exclamationmark.triangle",
+                description: Text(message)
+            )
+        case .ready:
+            if let key = model.selection, let node = model.node(for: key) {
+                switch node {
+                case .folder(_, let folder, let children):
+                    FolderDetail(folder: folder, children: children)
+                case .connection(_, let connection, let address, _):
+                    ConnectionDetail(connection: connection, address: address)
+                case .query(_, let query, _):
+                    QueryDetail(query: query)
+                }
+            } else if model.isEmpty {
+                ContentUnavailableView(
+                    "No connections yet",
+                    systemImage: "cylinder.split.1x2",
+                    description: Text("Connections and saved queries you create appear in the sidebar, in folders you choose.")
+                )
+            } else {
+                ContentUnavailableView("Nothing selected", systemImage: "sidebar.left")
+            }
+        }
+    }
+}
+
+/// A folder: what is in it, as a table.
+private struct FolderDetail: View {
+    @Environment(AppModel.self) private var model
+    let folder: Folder
+    let children: [TreeNode]
+
+    var body: some View {
+        Group {
+            if children.isEmpty {
+                ContentUnavailableView("This folder is empty", systemImage: "folder")
+            } else {
+                Table(children, selection: .constant(nil as String?)) {
+                    TableColumn("Name") { node in
+                        Label(node.name, systemImage: node.symbol)
+                    }
+                    TableColumn("Kind") { node in
+                        Text(kind(of: node))
+                            .foregroundStyle(.secondary)
+                    }
+                    TableColumn("Address") { node in
+                        if case .connection(_, _, let address, _) = node {
+                            Text(address)
+                                .monospacedDigit()
+                        }
+                    }
+                    TableColumn("Environment") { node in
+                        if case .connection(_, let connection, _, _) = node {
+                            Text(model.display?.environment(connection.environment)?.label ?? connection.environment.rawValue)
+                        }
+                    }
+                }
+                .contextMenu(forSelectionType: String.self) { _ in
+                } primaryAction: { keys in
+                    if let key = keys.first { model.selection = key }
+                }
+            }
+        }
+        .navigationTitle(folder.name)
+    }
+
+    private func kind(of node: TreeNode) -> String {
+        switch node {
+        case .folder: "Folder"
+        case .connection(_, let connection, _, _): model.display?.engine(connection.engine)?.name ?? connection.engine.rawValue
+        case .query: "Saved query"
+        }
+    }
+}
+
+/// A connection profile: its settings, read-only.
+private struct ConnectionDetail: View {
+    @Environment(AppModel.self) private var model
+    let connection: ConnectionProfile
+    let address: String
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("Engine", value: model.display?.engine(connection.engine)?.name ?? connection.engine.rawValue)
+                LabeledContent("Address") {
+                    Text(address)
+                        .monospacedDigit()
+                        .textSelection(.enabled)
+                }
+                if let database = connection.database {
+                    LabeledContent(connection.engine == .postgres ? "Database" : "Default schema", value: database)
+                }
+                if let username = connection.username {
+                    LabeledContent("User", value: username)
+                }
+            }
+            Section {
+                LabeledContent("Environment") {
+                    EnvironmentTag(environment: connection.environment)
+                }
+                LabeledContent("Read-only", value: connection.options.readOnly ? "Yes" : "No")
+                if connection.ssh.enabled {
+                    LabeledContent("SSH tunnel", value: "\(connection.ssh.host):\(connection.ssh.port)")
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle(connection.name)
+    }
+}
+
+/// A saved query: its text, read-only.
+private struct QueryDetail: View {
+    let query: SavedQuery
+
+    var body: some View {
+        ScrollView {
+            Text(query.sql)
+                .font(.body.monospaced())
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+        }
+        .navigationTitle(query.name)
+    }
+}
+
+/// Asks for the name of a new folder.
+private struct NewFolderSheet: View {
+    @Environment(AppModel.self) private var model
+    @State var request: NewFolder
+    @State private var saving = false
+
+    init(request: NewFolder) {
+        _request = State(initialValue: request)
+    }
+
+    var body: some View {
+        Form {
+            TextField("Name", text: $request.name)
+            if let problem = model.newFolder?.problem {
+                Text(problem)
+                    .foregroundStyle(.red)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 360)
+        .navigationTitle("New folder")
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") { model.newFolder = nil }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Create") {
+                    saving = true
+                    Task {
+                        await model.createFolder(request)
+                        saving = false
+                    }
+                }
+                .disabled(saving || request.name.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+    }
+}

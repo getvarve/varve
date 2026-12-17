@@ -3,7 +3,7 @@
 //! Needs `dev/docker-compose.yml --profile latest` (PostgreSQL 18, MySQL 9.7,
 //! MariaDB 12.3, Redis 8.10) and, for the tunnel test, the compose project in
 //! `crates/tunnel/tests/docker-compose.yml`. Run with
-//! `cargo test -p varve-app --test services -- --include-ignored`.
+//! `cargo test -p varve-services --test services -- --include-ignored`.
 //!
 //! Endpoints come from environment variables with the defaults of
 //! `dev/docker-compose.yml`: `VARVE_SERVICES_HOST` (`127.0.0.1`),
@@ -14,12 +14,12 @@
 use std::sync::Arc;
 
 use varve_activity::{ActivityFilter, Category};
-use varve_app::commands::{CmdError, SecretInput, Services, TestTarget};
-use varve_app::sessions::SessionError;
 use varve_core::Engine;
 use varve_driver::{StatementResult, Value};
 use varve_records::{ConnectionInput, Environment, SecretKindName, SshAuthMethod, SshSettings};
 use varve_secrets::MemoryStore;
+use varve_services::commands::{CmdError, SecretInput, Services, TestTarget};
+use varve_services::sessions::SessionError;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -37,9 +37,10 @@ impl Drop for Fixture {
 fn fixture(name: &str) -> Result<Fixture, Box<dyn std::error::Error>> {
     let dir = std::env::temp_dir().join(format!("varve-services-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let host = varve_app::build_host(&[])?;
-    let store = Arc::new(varve_app::open_store(&dir, &host)?);
-    let services = varve_app::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
+    let host = varve_services::build_host(&[])?;
+    let store = Arc::new(varve_services::open_store(&dir, &host)?);
+    let services =
+        varve_services::build_services(store, &dir, &host, Arc::new(MemoryStore::default()))?;
     Ok(Fixture { services, dir })
 }
 

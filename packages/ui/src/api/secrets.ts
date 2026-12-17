@@ -1,6 +1,6 @@
 import { call } from './invoke';
 
-/** `SecretSettings` in app/src-tauri/src/settings.rs. */
+/** `SecretSettings` in crates/services/src/settings.rs. */
 export interface SecretSettings {
   /**
    * Keep each saved secret in memory after its first keychain read, until the

@@ -2,7 +2,7 @@
  * Keeps a reload of the window from being one click or key away.
  *
  * A reload closes every session of the page (the backend rolls back their
- * open transactions, see app/src-tauri/src/m2/reload.rs). In release builds
+ * open transactions, see crates/services/src/m2/reload.rs). In release builds
  * the webview's own context menu (which offers Reload) is suppressed except
  * in text fields and editors, and the reload keys do nothing. In debug
  * builds both stay, and the reload keys ask first when a transaction is open.
