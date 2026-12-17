@@ -83,6 +83,8 @@ pub enum RunView {
         partial: Vec<String>,
         /// The session is gone: the tab has to connect again.
         lost: bool,
+        /// The user cancelled the run: not an error to show as one.
+        cancelled: bool,
     },
     /// The script is destructive on a connection that asks first: run again
     /// with `confirmed` after the user agreed.
@@ -274,6 +276,7 @@ impl QueryRuns {
             .unwrap_or_default();
         let presented = present_error(&error);
         let lost = is_lost_session(&error);
+        let cancelled = driver.is_some_and(|d| d.kind == ErrorKind::Cancelled);
         let run_id = match (output, session) {
             (Some(output), Some((connection_id, _))) if !output.results.is_empty() => {
                 Some(self.keep(connection_id, output))
@@ -288,6 +291,7 @@ impl QueryRuns {
             notices,
             partial: sentences,
             lost,
+            cancelled,
         }
     }
 
@@ -452,6 +456,42 @@ mod tests {
         }
         assert!(runs.copy(first, 1, None).is_err());
         assert_eq!(runs.runs.lock().map(|r| r.len()).unwrap_or(0), KEPT_RUNS);
+    }
+
+    #[test]
+    fn a_cancelled_run_says_so() {
+        let runs = QueryRuns::default();
+        let request = RunRequest {
+            session_id: "s".into(),
+            text: "SELECT pg_sleep(30)".into(),
+            doc: "SELECT pg_sleep(30)".into(),
+            offset: 0,
+            confirmed: false,
+        };
+        let view = runs.failed(
+            CmdError::Session {
+                error: SessionError::Driver {
+                    error: DriverError::new(
+                        ErrorKind::Cancelled,
+                        "canceling statement due to user request",
+                    )
+                    .with_code("57014"),
+                },
+            },
+            Some(("c1".into(), varve_core::Engine::Postgres)),
+            &request,
+        );
+        assert!(
+            matches!(
+                view,
+                RunView::Failed {
+                    cancelled: true,
+                    lost: false,
+                    ..
+                }
+            ),
+            "{view:?}"
+        );
     }
 
     #[test]

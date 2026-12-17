@@ -479,6 +479,7 @@ fn swift_fixtures_match_the_answers() {
             notices: Vec::new(),
             partial: vec!["Statement 1 completed before the failure.".into()],
             lost: false,
+            cancelled: false,
         }),
     ));
     answers.push((

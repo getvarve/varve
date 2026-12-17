@@ -1,5 +1,6 @@
 {
   "ok": {
+    "cancelled": false,
     "error": {
       "code": "42P01",
       "detail": "The table was dropped.",
