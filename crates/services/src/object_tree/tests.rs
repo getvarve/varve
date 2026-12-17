@@ -48,6 +48,7 @@ fn object(kind: ObjectKind, name: &str, database: Option<&str>, schema: Option<&
 
 fn summary_of(object: ObjectRef) -> ObjectSummary {
     ObjectSummary {
+        note: None,
         object,
         comment: None,
         detail: None,
