@@ -513,6 +513,17 @@ fn swift_fixtures_match_the_answers() {
     answers.push(("saved_query_save", saved));
     let invalid = parse(&core.call_blocking("saved_query_check", r#"{"form": {}}"#));
     answers.push(("saved_query_check", invalid));
+    let request =
+        json!({ "engine": "postgres", "text": "SELECT 'a' -- b\nFROM t WHERE n = 1" }).to_string();
+    answers.push((
+        "sql_highlight",
+        parse(&core.call_blocking("sql_highlight", &request)),
+    ));
+    let request = json!({ "engine": "mysql", "text": "SELECT * FR", "cursor": 11 }).to_string();
+    answers.push((
+        "sql_complete",
+        parse(&core.call_blocking("sql_complete", &request)),
+    ));
     for (name, mut answer) in answers {
         // The temp folder of this run would put a machine's own path in the
         // committed fixture; a fixed one keeps it the same everywhere.
@@ -537,6 +548,52 @@ fn swift_fixtures_match_the_answers() {
         stale.is_empty(),
         "fixtures out of date: {stale:?}; run VARVE_UPDATE_FIXTURES=1 cargo test -p varve-ffi \
          swift_fixtures and update the Swift models"
+    );
+}
+
+#[test]
+fn the_sql_syntax_methods_colour_and_complete() {
+    let (core, _dir) = core();
+    let request = json!({ "engine": "postgres", "text": "SELECT 'a' -- b" }).to_string();
+    let answer = parse(&core.call_blocking("sql_highlight", &request));
+    assert_eq!(
+        answer.pointer("/ok/spans"),
+        Some(&json!([0, 6, 0, 7, 3, 1, 11, 4, 3])),
+        "{answer}"
+    );
+
+    let request = json!({ "engine": "mariadb", "text": "SELECT * FR", "cursor": 11 }).to_string();
+    let answer = parse(&core.call_blocking("sql_complete", &request));
+    assert_eq!(
+        answer.pointer("/ok/completion/from"),
+        Some(&json!(9)),
+        "{answer}"
+    );
+    assert_eq!(
+        answer.pointer("/ok/completion/words/0"),
+        Some(&json!("FREE")),
+        "{answer}"
+    );
+    assert_eq!(
+        answer.pointer("/ok/completion/words/1"),
+        Some(&json!("FROM")),
+        "{answer}"
+    );
+
+    let request = json!({ "engine": "postgres", "text": "SELECT ", "cursor": 7 }).to_string();
+    let answer = parse(&core.call_blocking("sql_complete", &request));
+    assert_eq!(
+        answer.pointer("/ok/completion"),
+        Some(&Value::Null),
+        "{answer}"
+    );
+
+    let request = json!({ "engine": "redis", "text": "GET a" }).to_string();
+    let answer = parse(&core.call_blocking("sql_highlight", &request));
+    assert_eq!(
+        answer.pointer("/error/kind"),
+        Some(&json!("badRequest")),
+        "{answer}"
     );
 }
 

@@ -25,6 +25,7 @@ pub mod connections;
 pub mod demo;
 pub mod ported;
 pub mod queries;
+pub mod sql_syntax;
 
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::panic::{AssertUnwindSafe, catch_unwind};

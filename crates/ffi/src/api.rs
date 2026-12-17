@@ -354,6 +354,8 @@ pub const METHODS: &[&str] = &[
     "saved_query_check",
     "saved_query_save",
     "delete_query",
+    "sql_highlight",
+    "sql_complete",
 ];
 
 /// What `app_info` answers: the Tauri app's `AppInfo` without its window
@@ -494,7 +496,10 @@ pub async fn dispatch(core: &Arc<Core>, method: &str, request: &str) -> Result<V
             if let Some(result) = crate::connections::dispatch(core, other, request).await {
                 return result;
             }
-            match crate::queries::dispatch(core, other, request).await {
+            if let Some(result) = crate::queries::dispatch(core, other, request).await {
+                return result;
+            }
+            match crate::sql_syntax::dispatch(other, request) {
                 Some(result) => result,
                 None => Err(Failure::new("unknownMethod", format!("no method {other:?}")).into()),
             }
